@@ -1,5 +1,5 @@
 
-import { TeamMember, Software, BlogPost, Project, AcademicResource, AcademicVideo } from './types';
+import { TeamMember, Software, SimhidGroup, BlogPost, Project, AcademicResource, AcademicVideo } from './types';
 
 export const TEAM_MEMBERS: TeamMember[] = [
   {
@@ -88,7 +88,7 @@ export const TEAM_MEMBERS: TeamMember[] = [
 export const SOFTWARE_LIST: Software[] = [
   {
     id: "vent-red",
-    name: "VENT-RED v1.0",
+    name: "VENT-RED v2.0",
     description: "El software permite diseñar sistemas de ventilación por impulsión, mismo que atiende los principios de La Sociedad Americana de Calefacción, Refrigeración y Aire Achar (ASHRAE) lo que brinda al diseñador una gran facilidad en cuanto al tiempo de cálculo, precisión de resultados, dimensionamiento de la red y cálculo de pérdidas de carga.",
     image: "https://lh3.googleusercontent.com/aida-public/AB6AXuCG22SOl64oy7MPWOdNdNzL9PM_qj3PrKiomuFD3YcktQ2t896kD3atDZhiRWj2ImF3AfqR9gVK9eq4JEZd7ZtET2WE9jyptzEKwTh6xRTCnEwODeLfiiRtgHHoLa4dM_PjzbJfMaV5pSct7Q4oXVJl1HVLWfjTwQMdS5BaEHpQtgnjH2udd6iCqcF-mUv6WcG_m0zxQlQ_lNGNqIv3AVr7gI_CKW0Zk3yucApw5fImLVlL9WGmsvBKKXKacHgsigto8wQQsn4_BA",
     icon: "mode_fan",
@@ -117,6 +117,45 @@ export const SOFTWARE_LIST: Software[] = [
     image: "https://lh3.googleusercontent.com/aida-public/AB6AXuAExrIf_4LOcda4S_J7IR4PDzrUy4L4cqACvd2_f3E1R3ydCQQCmlv37lgZohgIZhMC09Hlyd8N5wmvar6g5IcjGSd-39Inqw-Uou3MPXCgPykrtiKbpu721O9hI96ZvyL2DTsn9PHx5N3nTLeAO00nK5zKxC9S6BxWuF3KkFgvXiN8QJZxi2RmdBeh029rRXEE5uC5Mvr4Ice1DzSXGOIhlQoZxBP1ZkxAJXsZxiM1w6qA3W6N_8UtPQPN12JfGl3xNVOgYf97Zw",
     icon: "valve",
     url: "/DerapServidor/"
+  }
+];
+
+export const SIMHID_GROUPS: SimhidGroup[] = [
+  {
+    title: "Canales abiertos",
+    icon: "water",
+    tools: [
+      {
+        id: "maxima-eficiencia-hidraulica",
+        name: "Máxima eficiencia hidráulica",
+        description: "Sección de máxima eficiencia para canales rectangulares, trapezoidales, triangulares y circulares.",
+        url: "/simhid/maxima-eficiencia-hidraulica/index.html"
+      },
+      {
+        id: "filtracion-seccion-optima",
+        name: "Filtración y sección óptima",
+        description: "Índice relativo de filtración y pérdida estimada en canales sin revestir, para tres criterios de sección.",
+        url: "/simhid/filtracion-seccion-optima/index.html"
+      }
+    ]
+  },
+  {
+    title: "Tuberías",
+    icon: "valve",
+    tools: [
+      {
+        id: "tuberias-parcialmente-llenas",
+        name: "Tuberías parcialmente llenas",
+        description: "Tirante, velocidad, caudal y tensión tractiva en tuberías circulares, con verificación de diseño de alcantarillado.",
+        url: "/simhid/tuberias-parcialmente-llenas/index.html"
+      },
+      {
+        id: "perdidas-de-carga",
+        name: "Pérdidas de carga",
+        description: "Conducción a presión de tanque a válvula con tres ecuaciones de pérdida: Darcy–Weisbach, Hazen–Williams y Chézy–Manning.",
+        url: "/simhid/perdidas-de-carga/index.html"
+      }
+    ]
   }
 ];
 

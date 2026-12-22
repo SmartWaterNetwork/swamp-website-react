@@ -1,0 +1,1619 @@
+<!DOCTYPE html>
+<html lang="es"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Máxima eficiencia hidráulica · SIMHID · Smart Water Network UTPL</title>
+  <meta name="description" content="Simulador de máxima eficiencia hidráulica en secciones rectangular, trapezoidal, triangular y circular." />
+  <link rel="icon" type="image/svg+xml" href="../assets/favicon.svg" />
+  <link rel="stylesheet" href="../assets/simhid.css?v=1.0.0" />
+  <style>
+    /* Pestañas de sección: mismo patrón que el menú del sitio */
+    .tabs-bar { display: grid; grid-template-columns: repeat(4, 1fr); border-bottom: 1px solid var(--sw-line); margin-bottom: 24px; }
+    .tab-btn {
+      display: flex; align-items: center; gap: 12px; padding: 12px 14px 14px;
+      background: transparent; border: 0; border-bottom: 3px solid transparent; margin-bottom: -1px;
+      font-family: var(--font); color: var(--sw-muted); text-align: left; cursor: pointer;
+      transition: color 0.15s, border-color 0.15s;
+    }
+    .tab-btn:hover { color: var(--sw-ink); }
+    .tab-btn.active { color: var(--sw-ink); border-bottom-color: var(--sw-yellow); }
+    .tab-btn:focus-visible { outline: 2px solid var(--sw-yellow-hover); outline-offset: -2px; }
+    .tab-btn svg { width: 34px; height: 26px; flex: none; opacity: 0.5; transition: opacity 0.15s; }
+    .tab-btn:hover svg, .tab-btn.active svg { opacity: 1; }
+    .tab-title { display: block; font-size: 12.5px; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; }
+    .tab-sub { display: block; margin-top: 2px; font-size: 12px; color: var(--sw-muted); font-variant-numeric: tabular-nums; }
+    @media (max-width: 768px) { .tabs-bar { grid-template-columns: repeat(2, 1fr); } }
+
+    /* Distribución en tres columnas */
+    .workspace { display: grid; grid-template-columns: 330px minmax(0, 1fr) 360px; gap: 20px; align-items: start; }
+    .results-column { display: flex; flex-direction: column; gap: 16px; min-width: 0; }
+    .center-column { display: flex; flex-direction: column; gap: 16px; min-width: 0; }
+    .center-column .chart-wrapper { height: 260px; }
+    @media (max-width: 1200px) {
+      .workspace { grid-template-columns: 330px minmax(0, 1fr); }
+      .results-column { grid-column: 1 / -1; display: grid; grid-template-columns: 1fr 1fr; gap: 20px; align-items: start; }
+    }
+    @media (max-width: 820px) {
+      .workspace { grid-template-columns: 1fr; }
+      .results-column { grid-template-columns: 1fr; }
+    }
+
+    /* Tarjetas con encabezado y cuerpo */
+    .workspace .card { padding: 0; overflow: hidden; min-width: 0; }
+    .workspace .card + .card, .results-column .card + .card { margin-top: 0; }
+    .card-header { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 18px 20px 0; }
+    .card-header h2 { font-size: 16px; font-weight: 700; color: var(--sw-ink); letter-spacing: -0.005em; }
+    .card-body { padding: 16px 20px 20px; }
+    .btn-sm { padding: 5px 10px; font-size: 12.5px; }
+
+    /* Interruptor de área constante */
+    .mode-box { margin-bottom: 18px; padding: 12px 14px; border: 1px solid var(--sw-line); border-radius: var(--radius-sm); background: var(--sw-bg); }
+    .mode-box.active-cte { border-color: var(--sw-line-strong); }
+    .switch-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; cursor: pointer; }
+    .switch-label { font-size: 13.5px; font-weight: 600; color: var(--sw-ink); }
+    .switch-desc { margin-top: 6px; font-size: 12.5px; color: var(--sw-muted); }
+    .switch-desc strong { font-weight: 600; color: var(--sw-text); }
+    .toggle-switch { position: relative; width: 40px; height: 22px; flex: none; }
+    .toggle-switch input { position: absolute; opacity: 0; width: 0; height: 0; }
+    .toggle-slider { position: absolute; inset: 0; border-radius: 999px; background: var(--sw-line-strong); transition: background 0.2s; }
+    .toggle-slider::before {
+      content: ""; position: absolute; left: 3px; top: 3px; width: 16px; height: 16px; border-radius: 50%;
+      background: #fff; box-shadow: 0 1px 2px rgba(17, 24, 39, 0.25); transition: transform 0.2s;
+    }
+    .toggle-switch input:checked + .toggle-slider { background: var(--sw-yellow); }
+    .toggle-switch input:checked + .toggle-slider::before { transform: translateX(18px); }
+    .toggle-switch input:focus-visible + .toggle-slider { box-shadow: 0 0 0 3px rgba(251, 189, 8, 0.35); }
+
+    /* Controles que genera el script */
+    .control-group { margin-bottom: 16px; }
+    .control-top { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; margin-bottom: 6px; }
+    .control-top label { font-size: 13.5px; font-weight: 600; color: var(--sw-ink); }
+    .control-badge { font-size: 12px; font-weight: 500; color: var(--sw-muted); white-space: nowrap; }
+    .control-badge.locked { padding: 1px 7px; border-radius: 6px; background: var(--sw-yellow-light); color: #7a5a00; }
+    .input-pair { display: flex; align-items: center; gap: 12px; }
+    .input-pair input[type="range"] { flex: 1; min-width: 0; }
+    input[type="range"]:disabled { opacity: 0.45; cursor: not-allowed; }
+    .num-wrap {
+      display: flex; align-items: center; flex: none; width: 104px; padding: 0 10px;
+      border: 1px solid var(--sw-line-strong); border-radius: 8px; background: #fff;
+    }
+    .num-wrap:focus-within { border-color: var(--sw-yellow-hover); box-shadow: 0 0 0 3px rgba(251, 189, 8, 0.25); }
+    .num-wrap:has(input:disabled) { background: var(--sw-bg); }
+    .num-wrap input[type="number"] { min-width: 0; padding: 7px 0; border: 0; background: transparent; text-align: right; }
+    .num-wrap input[type="number"]:focus { box-shadow: none; }
+    .num-wrap input:disabled { color: var(--sw-muted); }
+    .num-unit { margin-left: 6px; font-size: 12px; color: var(--sw-muted); }
+
+    .opt-actions { display: flex; flex-direction: column; gap: 10px; margin-top: 6px; }
+    .opt-actions .btn-primary { width: 100%; justify-content: center; padding: 11px 14px; }
+    .check-inline { display: flex; align-items: center; gap: 8px; font-size: 13px; color: var(--sw-text); cursor: pointer; user-select: none; }
+    .check-inline input { width: 15px; height: 15px; accent-color: var(--sw-dark); }
+
+    /* Lienzo de la sección */
+    .canvas-stage { display: flex; flex-direction: column; margin-top: 14px; }
+    .canvas-wrapper { position: relative; width: 100%; height: 440px; border-top: 1px solid var(--sw-line); }
+    @media (max-width: 640px) { .canvas-wrapper { height: 360px; } }
+    canvas#channelCanvas { display: block; width: 100%; height: 100%; }
+    .canvas-stage .legend-bar { margin: 0; padding: 12px 20px 16px; border-top: 1px solid var(--sw-line); }
+
+    /* Estado de la condición MEH */
+    .status { margin: 0 0 14px; align-items: flex-start; }
+    .status .dot { margin-top: 6px; background: var(--warn); }
+    .status.is-optimal .dot { background: var(--ok); }
+    .status-text strong { display: block; font-weight: 600; color: var(--sw-ink); }
+    .status-text span { font-size: 12.5px; color: var(--sw-muted); }
+
+    .kpi-grid { margin-bottom: 14px; }
+    .kpi-value { font-size: 19px; }
+
+    /* Deducción analítica */
+    .theory-box { margin-top: 0; color: var(--sw-text); }
+    .theory-box > div { margin-top: 4px; }
+    .formula-pill {
+      display: block; margin: 8px 0; padding: 8px 10px; overflow-x: auto;
+      border: 1px solid var(--sw-line); border-radius: 6px; background: #fff;
+      font-family: var(--font-math); font-size: 15px; color: var(--sw-ink);
+    }
+    .pedagogical-note {
+      margin-top: 10px; padding: 10px 12px; border-left: 3px solid var(--sw-yellow);
+      border-radius: 0 6px 6px 0; background: #fff; font-size: 12.5px; color: var(--sw-text);
+    }
+
+    /* Gráfica P(y) y R(y) */
+    .chart-wrapper { position: relative; width: 100%; height: 235px; }
+    canvas#chartCanvas { display: block; width: 100%; height: 100%; }
+    .chart-caption { margin-top: 8px; font-size: 12.5px; color: var(--sw-muted); }
+
+    /* Aviso flotante */
+    .toast {
+      position: fixed; right: 20px; bottom: 20px; z-index: 100; padding: 10px 14px;
+      border-radius: 8px; background: var(--sw-dark); color: #fff; font-size: 13px;
+      box-shadow: 0 8px 20px rgba(17, 24, 39, 0.18);
+      opacity: 0; transform: translateY(8px); pointer-events: none; transition: opacity 0.2s, transform 0.2s;
+    }
+    .toast.show { opacity: 1; transform: translateY(0); }
+    .tabs-bar .tab-btn { min-width: 0; }
+    .tab-btn > div { min-width: 0; }
+    .num-wrap input[readonly] { color: var(--sw-muted); background: transparent; }
+    .num-wrap:has(input[readonly]) { background: var(--sw-bg); }
+    .num-wrap:has(input.is-bad) { border-color: var(--bad); box-shadow: 0 0 0 3px rgba(181, 82, 59, 0.18); }
+    .num-wrap input.is-bad { box-shadow: none; }
+    .card-header .badge { white-space: normal; text-align: right; }
+    .workspace .results-wrap { grid-column: 2 / -1; display: grid; grid-template-columns: minmax(0, 1fr) 360px; gap: 20px; align-items: start; }
+    @media (max-width: 1200px) { .workspace .results-wrap { grid-template-columns: minmax(0, 1fr); } }
+    @media (max-width: 820px) { .workspace .results-wrap { grid-column: 1; } .chart-wrapper { min-width: 0; } }
+    @media (max-width: 480px) { .tab-btn svg { display: none; } .legend-bar { justify-content: flex-start; } }
+    .status-text a { color: var(--sw-ink); font-weight: 600; }
+    .chart-legend-b { display: none; }
+    table.cmp td:first-child, table.cmp th:first-child { text-align: left; }
+    table.cmp tr.cur td { background: #fffdf5; font-weight: 600; color: var(--sw-ink); }
+  </style>
+</head>
+<body>
+  <nav class="sh-topbar" aria-label="Navegación SIMHID">
+    <div class="sh-topbar-in">
+      <a class="sh-brand" href="/" title="Smart Water Network — UTPL"><img src="../assets/swam-logo-full.png" alt="UTPL Smart Water Network" /></a>
+      <a class="sh-back" href="/#simhid">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 12H5M12 19l-7-7 7-7"/></svg>
+        Volver a SIMHID
+      </a>
+    </div>
+  </nav>
+
+  <main class="container">
+    <header class="sh-head">
+      <div>
+        <div class="sh-rule"></div>
+        <p class="sh-eyebrow">SIMHID · Canales abiertos</p>
+        <h1>Máxima eficiencia hidráulica</h1>
+        <p class="sh-lead">Secciones rectangular, trapezoidal, triangular y circular. Para un área hidráulica <i>A</i> constante, la condición <i>dP</i>/<i>dy</i> = 0 da el perímetro mojado mínimo y el radio hidráulico máximo.</p>
+      </div>
+      <div class="sh-actions">
+        <button type="button" class="btn btn-outline" data-export id="btnExportPng"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><path d="M21 15l-5-5L5 21"/></svg>Exportar PNG</button>
+        <button type="button" class="btn btn-outline" data-export id="btnExportCsv"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 10h18M3 15h18M9 4v16"/></svg>Exportar CSV</button>
+      </div>
+    </header>
+
+    <details class="card howto" id="howto" open>
+      <summary>Cómo usar esta herramienta</summary>
+      <div class="howto-body">
+        <div>
+          <h3>Qué calcula</h3>
+          <p>La forma que conduce un área de agua dada con el menor perímetro mojado: la sección de <b>máxima eficiencia hidráulica (MEH)</b>.</p>
+          <div class="eq"><i>R</i> = <i>A</i>/<i>P</i>, &nbsp; <i>Q</i>/<i>Q</i><sub>óptimo</sub> = (<i>R</i>/<i>R</i><sub>óptimo</sub>)<sup>2/3</sup></div>
+          <h3>Antes de calcular, prediga</h3>
+          <p>¿Qué sección necesita menos perímetro para conducir un área de 2 m²?</p>
+        </div>
+        <div>
+          <h3>Pasos</h3>
+          <ol>
+            <li>Elija la forma de la sección en las pestañas.</li>
+            <li>Fije el área común. Se conserva al cambiar de pestaña, para poder comparar.</li>
+            <li>Mueva el tirante y observe cómo cambian <i>P</i>, <i>R</i> y <i>dP</i>/<i>dy</i>.</li>
+            <li>En la trapezoidal, elija el talud según el terreno.</li>
+            <li>En la circular, elija el caso: área constante o diámetro fijo.</li>
+            <li>Pulse «Ajustar a máxima eficiencia» y compare con su intento.</li>
+          </ol>
+        </div>
+        <div>
+          <h3>Cómo leer el resultado</h3>
+          <p>Si <i>dP</i>/<i>dy</i> es negativo, <i>P</i> disminuye al subir el tirante; si es positivo, aumenta. En el óptimo vale cero. <i>Q</i>/<i>Q</i><sub>óptimo</sub> dice qué parte del caudal posible conduce su sección, a igual área, rugosidad y pendiente.</p>
+        </div>
+        <div>
+          <h3>Cuándo no basta</h3>
+          <p>La sección de máxima eficiencia no es necesariamente la de mínimo costo. Lea «Contexto práctico» al final de la página.</p>
+          <p style="margin-top:6px"><b>Nivel:</b> grado y postgrado. <b>Conocimientos previos:</b> geometría de canales, derivadas, ecuación de Manning.</p>
+        </div>
+      </div>
+    </details>
+
+    <div class="tabs-bar" role="tablist" aria-label="Tipo de sección transversal">
+      <button type="button" class="tab-btn active" role="tab" id="tab-rectangular" aria-controls="results" data-section="rectangular">
+        <svg viewBox="0 0 40 30" fill="none" aria-hidden="true">
+          <path d="M6 4v22h28V4" stroke="#9ca3af" stroke-width="2.5"></path>
+          <rect x="7" y="12" width="26" height="13" fill="rgba(47,111,159,0.25)"></rect>
+          <path d="M6 12v14h28V12" stroke="#d99a00" stroke-width="2.5"></path>
+          <line x1="6" y1="12" x2="34" y2="12" stroke="#2f6f9f" stroke-width="2"></line>
+        </svg>
+        <div>
+          <span class="tab-title">Rectangular</span>
+          <span class="tab-sub">MEH: b = 2y · R = y/2</span>
+        </div>
+      </button>
+
+      <button type="button" class="tab-btn" role="tab" id="tab-trapezoidal" aria-controls="results" data-section="trapezoidal">
+        <svg viewBox="0 0 40 30" fill="none" aria-hidden="true">
+          <path d="M3 4l8 22h18l8-22" stroke="#9ca3af" stroke-width="2.5"></path>
+          <polygon points="6,12 11,25 29,25 34,12" fill="rgba(47,111,159,0.25)"></polygon>
+          <path d="M6 12l5 14h18l5-14" stroke="#d99a00" stroke-width="2.5"></path>
+          <line x1="6" y1="12" x2="34" y2="12" stroke="#2f6f9f" stroke-width="2"></line>
+        </svg>
+        <div>
+          <span class="tab-title">Trapezoidal</span>
+          <span class="tab-sub">MEH: b = 2y(√(1+z²) − z)</span>
+        </div>
+      </button>
+
+      <button type="button" class="tab-btn" role="tab" id="tab-triangular" aria-controls="results" data-section="triangular">
+        <svg viewBox="0 0 40 30" fill="none" aria-hidden="true">
+          <path d="M4 4l16 22L36 4" stroke="#9ca3af" stroke-width="2.5"></path>
+          <polygon points="10,12 20,25 30,12" fill="rgba(47,111,159,0.25)"></polygon>
+          <path d="M10 12l10 14 10-14" stroke="#d99a00" stroke-width="2.5"></path>
+          <line x1="10" y1="12" x2="30" y2="12" stroke="#2f6f9f" stroke-width="2"></line>
+        </svg>
+        <div>
+          <span class="tab-title">Triangular</span>
+          <span class="tab-sub">MEH: z = 1 (vértice de 90°)</span>
+        </div>
+      </button>
+
+      <button type="button" class="tab-btn" role="tab" id="tab-circular" aria-controls="results" data-section="circular">
+        <svg viewBox="0 0 40 30" fill="none" aria-hidden="true">
+          <circle cx="20" cy="15" r="12" stroke="#9ca3af" stroke-width="2.2"></circle>
+          <path d="M8 15a12 12 0 0 0 24 0Z" fill="rgba(47,111,159,0.25)"></path>
+          <path d="M8 15a12 12 0 0 0 24 0" stroke="#d99a00" stroke-width="2.6"></path>
+          <line x1="8" y1="15" x2="32" y2="15" stroke="#2f6f9f" stroke-width="2"></line>
+        </svg>
+        <div>
+          <span class="tab-title">Circular</span>
+          <span class="tab-sub">MEH: y = D/2 (θ = 180°)</span>
+        </div>
+      </button>
+    </div>
+
+    <div class="workspace">
+      <!-- Columna 1: controles geométricos -->
+      <section class="card" id="inputs" aria-label="Parámetros geométricos">
+        <div class="card-header">
+          <h2>Parámetros geométricos</h2>
+          <button type="button" class="btn btn-outline btn-sm" id="btnReset">Reiniciar</button>
+        </div>
+        <div class="card-body">
+          <div class="control-group" id="wrapCase" hidden>
+            <div class="control-top" data-help="caso"><label for="selCase">Caso</label></div>
+            <select id="selCase">
+              <option value="A" selected>A. Área constante, D libre</option>
+              <option value="B">B. Diámetro fijo</option>
+            </select>
+          </div>
+
+          <div class="mode-box active-cte" id="constAreaBox">
+            <label class="switch-row" for="chkConstArea">
+              <span class="switch-label">Modo área constante (A = cte)</span>
+              <span class="toggle-switch">
+                <input type="checkbox" id="chkConstArea" checked="">
+                <span class="toggle-slider"></span>
+              </span>
+            </label>
+            <p class="switch-desc" id="constAreaDesc"></p>
+          </div>
+
+          <div class="control-group" id="wrapArea">
+            <div class="control-top" data-help="A"><label for="numA">Área hidráulica común (<em>A</em>)</label><span class="control-badge" id="badgeA"></span></div>
+            <div class="input-pair">
+              <input type="range" id="rngA" min="0.10" max="50" step="0.05" value="2.00" aria-label="Área hidráulica común (deslizador)" />
+              <div class="num-wrap"><input type="number" id="numA" min="0.1" max="50" step="0.1" value="2.000" data-name="Área hidráulica" data-unit="m²" /><span class="num-unit">m²</span></div>
+            </div>
+          </div>
+
+          <div class="control-group" id="wrapSoil" hidden>
+            <div class="control-top" data-help="soil"><label for="selSoil">Terreno (propone el talud)</label></div>
+            <select id="selSoil"></select>
+            <p class="list-note" id="soilNote"></p>
+          </div>
+
+          <div id="controlsContainer"></div>
+
+          <div class="opt-actions">
+            <label class="check-inline" id="wrapInscribedCircle">
+              <input type="checkbox" id="chkInscribed" checked="">
+              <span>Mostrar semicírculo de referencia (radio <em>y</em>)</span>
+            </label>
+            <label class="check-inline" id="wrapOptZ" hidden>
+              <input type="checkbox" id="chkOptZ">
+              <span>Fijar también el talud óptimo (<em>z</em> = 1/√3 ≈ 0.577, medio hexágono)</span>
+            </label>
+            <button type="button" class="btn btn-primary" id="btnApplyMEH">Ajustar a máxima eficiencia (MEH)</button>
+          </div>
+        </div>
+      </section>
+
+      <div id="results" class="results-wrap">
+      <div id="noResult" class="no-result" role="status" hidden></div>
+      <!-- Columna 2: sección y curvas -->
+      <div class="center-column">
+        <section class="card" aria-label="Visualización geométrica del canal">
+          <div class="card-header">
+            <h2 id="canvasTitle">Sección transversal rectangular</h2>
+            <span class="badge" id="canvasRatioBadge"></span>
+          </div>
+          <div class="canvas-stage">
+            <div class="canvas-wrapper" id="canvasContainer">
+              <canvas id="channelCanvas" width="681" height="553" role="img" aria-label="Dibujo de la sección con sus cotas"></canvas>
+            </div>
+            <div class="legend-bar">
+              <span class="legend-item"><span class="swatch" style="background: rgba(47,111,159,0.25); border: 1px solid #2f6f9f;"></span><span>Área hidráulica <i>A</i></span></span>
+              <span class="legend-item"><span class="swatch line" style="background: #d99a00;"></span><span>Perímetro mojado <i>P</i></span></span>
+              <span class="legend-item"><span class="swatch line" style="background: #2f6f9f;"></span><span>Espejo de agua <i>T</i></span></span>
+              <span class="legend-item"><span class="swatch line" style="background: #9ca3af;"></span><span id="legendDry">Borde libre</span></span>
+              <span class="legend-item" id="legendExtraItem"><span class="swatch line" style="background: repeating-linear-gradient(90deg, #3f8f6b 0 5px, transparent 5px 8px);"></span><span id="legendSemi">Semicírculo de radio y</span></span>
+            </div>
+          </div>
+        </section>
+
+        <section class="card" aria-label="Curvas de optimización">
+          <div class="card-header"><h2 id="chartTitle"></h2></div>
+          <div class="card-body">
+            <div class="chart-wrapper"><canvas id="chartCanvas" width="503" height="295" role="img" aria-label="Curvas de optimización"></canvas></div>
+            <div class="legend-bar" id="chartLegend"></div>
+            <p class="chart-caption" id="chartCaption"></p>
+          </div>
+        </section>
+
+        <section class="card" aria-label="Comparación entre secciones óptimas">
+          <div class="card-header"><h2>Comparación entre secciones óptimas</h2><span class="card-hint" id="cmpArea"></span></div>
+          <div class="card-body">
+            <div class="table-wrap"><table class="cmp">
+              <thead><tr><th>Sección</th><th><i>P</i>/√<i>A</i></th><th>Exceso sobre el semicírculo</th><th><i>P</i> (m)</th><th><i>R</i> (m)</th></tr></thead>
+              <tbody id="cmpBody"></tbody>
+            </table></div>
+            <p class="chart-caption">El semicírculo es el óptimo absoluto. El trapecio de medio hexágono es su aproximación constructiva más cercana.</p>
+          </div>
+        </section>
+      </div>
+
+      <!-- Columna 3: resultados -->
+      <div class="results-column">
+        <section class="card" aria-label="Resultados hidráulicos">
+          <div class="card-header"><h2>Propiedades hidráulicas</h2></div>
+          <div class="card-body">
+            <div class="status" id="mehBanner" role="status">
+              <span class="dot" aria-hidden="true"></span>
+              <div class="status-text"><strong id="mehStatusTitle"></strong><span id="mehStatusSub"></span></div>
+            </div>
+            <div class="kpi-grid">
+              <div class="kpi-card">
+                <div class="kpi-title"><span>Área hidráulica <i>A</i></span><span>m²</span></div>
+                <div class="kpi-value" id="valA"></div><div class="kpi-sub" id="subA"></div>
+              </div>
+              <div class="kpi-card">
+                <div class="kpi-title"><span>Perímetro mojado <i>P</i></span><span>m</span></div>
+                <div class="kpi-value" id="valP"></div><div class="kpi-sub">Contorno en contacto con el agua</div>
+              </div>
+              <div class="kpi-card kpi-key">
+                <div class="kpi-title"><span>Radio hidráulico <i>R</i></span><span>m</span></div>
+                <div class="kpi-value" id="valR"></div><div class="kpi-sub" id="subR"></div>
+              </div>
+              <div class="kpi-card">
+                <div class="kpi-title"><span>Espejo de agua <i>T</i></span><span>m</span></div>
+                <div class="kpi-value" id="valT"></div><div class="kpi-sub">Ancho de la superficie libre</div>
+              </div>
+              <div class="kpi-card" style="grid-column: 1 / -1;">
+                <div class="kpi-title"><span id="titQ"></span><span>adim.</span></div>
+                <div class="kpi-value" id="valQ"></div><div class="kpi-sub" id="subQ"></div>
+              </div>
+              <div class="kpi-card" id="tileTheta" style="grid-column: 1 / -1;" hidden>
+                <div class="kpi-title"><span>Ángulo central <i>θ</i></span><span class="badge" id="badgeThetaRegime"></span></div>
+                <div class="kpi-value" id="valTheta"></div><div class="kpi-sub" id="subTheta"></div>
+              </div>
+            </div>
+            <div class="formulas-box theory-box" id="theoryBox"></div>
+          </div>
+        </section>
+      </div>
+      </div>
+    </div>
+
+    <section class="card doc-block" aria-labelledby="supTitle">
+      <div class="card-title"><h2 id="supTitle">Supuestos, alcance y bibliografía</h2></div>
+      <div class="doc-grid">
+        <div>
+          <h3>Contexto práctico</h3>
+          <p>La sección de máxima eficiencia minimiza el perímetro mojado para un área dada. No es necesariamente la de mínimo costo: no considera excavación, revestimiento, borde libre, expropiación ni velocidades admisibles. El talud lo fija la estabilidad del suelo. <i>z</i> = 1/√3 (60°) suele ser demasiado empinado para canales en tierra, donde es habitual <i>z</i> ≥ 1; en roca o con revestimiento puede ser viable.</p>
+        </div>
+        <div>
+          <h3>Supuestos</h3>
+          <ul>
+            <li>Sección prismática y área constante.</li>
+            <li>Rugosidad homogénea en todo el contorno.</li>
+            <li>Sin borde libre en el cálculo; en el dibujo es solo ilustrativo.</li>
+          </ul>
+          <h3 style="margin-top:12px">Para interpretar</h3>
+          <ul>
+            <li><b>Grado:</b> ¿cuánto caudal pierde una sección con <i>y</i> 30 % mayor que el óptimo?</li>
+            <li><b>Postgrado:</b> ¿cuándo no conviene construir la sección óptima?</li>
+          </ul>
+        </div>
+        <div class="wide">
+          <h3>Referencias</h3>
+          <ul>
+            <li>Chow, V. T. <i>Hidráulica de canales abiertos</i>.</li>
+            <li>Villón Béjar, M. <i>Hidráulica de canales</i>.</li>
+          </ul>
+          <p style="margin-top:8px">Los taludes de la lista son orientativos y provienen de tablas docentes. En un proyecto los define el estudio de suelos.</p>
+        </div>
+      </div>
+    </section>
+
+    <footer class="sh-foot"></footer>
+  </main>
+
+  <div class="toast" id="toast" role="status"></div>
+  <script src="../assets/simhid.js?v=1.0.0"></script>
+  <script>
+    (function () {
+      "use strict";
+      const { $, f, html, bisect, niceStep, SOILS_Z } = SIMHID;
+      const TOOL = "Máxima eficiencia hidráulica";
+      const SQ3 = 1 / Math.sqrt(3);
+
+      // =========================================================================
+      // 1. ESTADO
+      // =========================================================================
+      // En la circular la variable es y/D. Caso A: D sale del área. Caso B: D es el dato.
+      const initial = () => ({
+        section: "rectangular",
+        constArea: true,
+        A: 2,
+        circCase: "A",
+        params: {
+          rectangular: { b: 2, y: 1 },
+          trapezoidal: optTrap(2, SQ3),
+          triangular: { y: Math.SQRT2, z: 1 },
+          circular: { r: 0.5, DB: 2 }
+        }
+      });
+      function optTrap(A, z) {
+        const k = 2 * (Math.sqrt(1 + z * z) - z), y = Math.sqrt(A / (k + z));
+        return { b: k * y, y, z };
+      }
+      let state = initial();
+      const isB = () => state.section === "circular" && state.circCase === "B";
+      const isConst = () => (state.section === "circular" ? state.circCase === "A" : state.constArea);
+
+      const HELP = {
+        caso: { n: "Caso.", d: "A responde qué forma conduce mejor un área dada (canal semicircular). B responde con qué llenado rinde más un tubo ya elegido (alcantarillado, tubería comercial)." },
+        A: { n: "Área hidráulica (A).", d: "Área de la sección ocupada por el agua. Es común a las cuatro pestañas.", u: "m²", r: "0.1 a 50" },
+        soil: { n: "Terreno.", d: "Carga un talud estable orientativo. El deslizador de z queda limitado al intervalo del terreno. Elija «Otro valor» para escribirlo.", f: "Tablas docentes de taludes para canales." },
+        y: { n: "Tirante (y).", d: "Altura del agua sobre el fondo.", u: "m", r: "0.10 a 10" },
+        b: { n: "Ancho de solera (b).", d: "Ancho del fondo del canal.", u: "m", r: "0 a 100" },
+        z: { n: "Talud (z : 1, H:V).", d: "Avance horizontal por cada unidad vertical. z = 0 es pared vertical.", r: "0 a 4" },
+        r: { n: "Relación de llenado (y/D).", d: "Tirante dividido para el diámetro interno. A cada valor le corresponde un único ángulo central θ.", r: "0.02 a 0.98" },
+        D: { n: "Diámetro interno (D).", d: "Diámetro libre del conducto.", u: "m", r: "0.10 a 10" }
+      };
+
+      let toastTimer = null;
+      function showToast(msg) {
+        $("toast").textContent = msg;
+        $("toast").classList.add("show");
+        clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => $("toast").classList.remove("show"), 4200);
+      }
+
+      // =========================================================================
+      // 2. MOTOR HIDRÁULICO
+      // =========================================================================
+      const thetaOf = (r) => 2 * Math.acos(Math.max(-1, Math.min(1, 1 - 2 * r)));
+      const diamFor = (A, r) => { const t = thetaOf(r); return Math.sqrt((8 * A) / (t - Math.sin(t))); };
+      function circ(D, r) {
+        const theta = thetaOf(r);
+        const A = ((D * D) / 8) * (theta - Math.sin(theta)), P = (D / 2) * theta;
+        return { D, ratioYD: r, y: r * D, r: D / 2, theta, thetaDeg: (theta * 180) / Math.PI, A, P, R: A / P, T: D * Math.sin(theta / 2) };
+      }
+      // dP/dy con A constante: D también depende de θ
+      function dPdyCirc(A, theta) {
+        const s = theta - Math.sin(theta), D = Math.sqrt((8 * A) / s);
+        const dP = (Math.sqrt(2 * A) * (theta - 2 * Math.sin(theta) + theta * Math.cos(theta))) / (2 * Math.pow(s, 1.5));
+        const dy = (D / 4) * (Math.sin(theta / 2) - ((1 - Math.cos(theta / 2)) * (1 - Math.cos(theta))) / s);
+        return dP / dy;
+      }
+
+      function computeHydraulics(section, p) {
+        if (section === "rectangular") {
+          const { b, y } = p, A = b * y, P = b + 2 * y;
+          const yOpt = Math.sqrt(A / 2);
+          return { A, P, R: A / P, T: b, y, dPdy: 2 - b / y, yOpt, rOpt: Math.sqrt(A / 8), isOptimal: Math.abs(b / y - 2) < 0.02, ratioText: `b/y = ${f(b / y, 3)} (óptimo: 2.000)` };
+        }
+        if (section === "trapezoidal") {
+          const { b, y, z } = p, m = Math.sqrt(1 + z * z), k = 2 * (m - z);
+          const A = (b + z * y) * y, P = b + 2 * y * m;
+          const isOptimal = Math.abs(b / y - k) < 0.015;
+          return { A, P, R: A / P, T: b + 2 * z * y, y, dPdy: 2 * m - 2 * z - b / y, k, yOpt: Math.sqrt(A / (k + z)), rOpt: 0.5 * Math.sqrt(A / (2 * m - z)), isOptimal, isGlobalOpt: isOptimal && Math.abs(z - SQ3) < 0.01, ratioText: `b/y = ${f(b / y, 3)} (óptimo para este z: ${f(k, 3)})` };
+        }
+        if (section === "triangular") {
+          const { y, z } = p, m = Math.sqrt(1 + z * z), A = z * y * y, P = 2 * y * m;
+          const vertexAngleDeg = (2 * Math.atan(z) * 180) / Math.PI;
+          return { A, P, R: A / P, T: 2 * z * y, y, dPdy: (2 * (1 - z * z)) / m, yOpt: Math.sqrt(A), rOpt: Math.sqrt(A / 8), vertexAngleDeg, isOptimal: Math.abs(z - 1) < 0.015, ratioText: `z = ${f(z, 3)} | β = ${f(vertexAngleDeg, 1)}° (óptimo: 90°)` };
+        }
+        const h = circ(isB() ? p.DB : diamFor(state.A, p.r), p.r);
+        h.ratioText = `y/D = ${f(h.ratioYD, 3)} | θ = ${f(h.thetaDeg, 1)}°`;
+        if (isB()) {
+          const full = circ(p.DB, 1);
+          h.v = Math.pow(h.R / full.R, 2 / 3);
+          h.q = h.v * (h.A / full.A);
+          h.rOpt = circ(p.DB, PEAK_V).R;
+          h.isOptimal = Math.abs(p.r - PEAK_V) < 0.005 || Math.abs(p.r - PEAK_Q) < 0.005;
+        } else {
+          h.dPdy = dPdyCirc(h.A, h.theta);
+          h.yOpt = Math.sqrt((8 * h.A) / Math.PI) / 2;
+          h.rOpt = Math.sqrt(h.A / (2 * Math.PI));
+          h.isOptimal = Math.abs(p.r - 0.5) < 0.006;
+        }
+        return h;
+      }
+      // Máximos con D fijo: dR/dθ = 0 (tan θ = θ) y d(A·R^(2/3))/dθ = 0 (3θ − 5θ cos θ + 2 sen θ = 0)
+      const toRatio = (t) => (1 - Math.cos(t / 2)) / 2;
+      const PEAK_V = toRatio(bisect((t) => Math.sin(t) - t * Math.cos(t) > 0 ? 0 : 1, 0.5, 4, 5));
+      const PEAK_Q = toRatio(bisect((t) => 3 * t - 5 * t * Math.cos(t) + 2 * Math.sin(t) > 0 ? 0 : 1, 0.5, 5, 6));
+
+      // =========================================================================
+      // 3. CAMBIOS DE PARÁMETROS
+      // =========================================================================
+      // Lleva una sección al área A conservando su forma
+      function scaleTo(sec, A) {
+        if (sec === "circular") return;
+        const p = state.params[sec], k = Math.sqrt(A / computeHydraulics(sec, p).A);
+        p.y *= k;
+        if ("b" in p) p.b *= k;
+      }
+
+      // Devuelve un mensaje de error, o null si el cambio es posible
+      function applyParam(key, v) {
+        const sec = state.section, p = state.params[sec], A = state.A;
+        if (sec === "circular") { p[key === "D" ? "DB" : "r"] = v; return null; }
+        if (!state.constArea) {
+          p[key] = v;
+          if (sec === "trapezoidal" && p.z === 0 && p.b === 0) return "Con z = 0 y b = 0 no hay sección. Aumente b o z.";
+          state.A = computeHydraulics(sec, p).A;
+          return null;
+        }
+        if (sec === "rectangular") { p.y = v; p.b = A / v; return null; }
+        if (sec === "triangular") { p.y = v; p.z = A / (v * v); return null; }
+        const y = key === "y" ? v : p.y, z = key === "z" ? v : p.z, b = A / y - z * y;
+        if (b < -1e-9) {
+          return key === "y"
+            ? `Con A = ${f(A, 2)} m² y z = ${f(z, 2)}, el tirante máximo es ${f(Math.sqrt(A / z), 3)} m: por encima, el ancho de solera sería negativo.`
+            : `Con A = ${f(A, 2)} m² e y = ${f(y, 3)} m, el talud máximo es z = ${f(A / (y * y), 3)}: por encima, el ancho de solera sería negativo. Reduzca y.`;
+        }
+        p.y = y; p.z = z; p.b = Math.max(0, b);
+        return null;
+      }
+
+      function applyMEH() {
+        const sec = state.section, p = state.params[sec];
+        if (sec === "circular") {
+          p.r = isB() ? PEAK_V : 0.5;
+        } else {
+          const A = state.constArea ? state.A : computeHydraulics(sec, p).A;
+          if (sec === "rectangular") { p.y = Math.sqrt(A / 2); p.b = 2 * p.y; }
+          else if (sec === "trapezoidal") Object.assign(p, optTrap(A, $("chkOptZ").checked ? SQ3 : p.z));
+          else { p.z = 1; p.y = Math.sqrt(A); }
+          state.A = A;
+        }
+        sync();
+        refresh();
+        showToast(isB() ? "Llenado ajustado a la velocidad máxima (y/D = 0.813)" : "Sección ajustada a máxima eficiencia hidráulica (dP/dy = 0)");
+      }
+
+      // =========================================================================
+      // 4. CONTROLES
+      // =========================================================================
+      // Cada control: clave, nombre, unidad, límites de la casilla, decimales y si es resultado
+      function specs() {
+        const sec = state.section, c = isConst();
+        const y = { k: "y", l: "Tirante (<em>y</em>)", n: "Tirante", u: "m", lo: 0.1, hi: 10, d: 3, badge: "Variable independiente" };
+        const b = { k: "b", l: "Ancho de solera (<em>b</em>)", n: "Ancho de solera", u: "m", lo: sec === "trapezoidal" ? 0 : 0.1, hi: 100, d: 3, auto: c, badge: c ? (sec === "trapezoidal" ? "Resultado: A/y − z·y" : "Resultado: A/y") : "Libre" };
+        const z = { k: "z", l: "Talud (<em>z</em> : 1, H:V)", n: "Talud z", u: "H:V", lo: 0, hi: 4, d: 3, badge: "Libre" };
+        if (sec === "rectangular") return [y, b];
+        if (sec === "trapezoidal") {
+          const soil = $("selSoil").value !== "otro", lock = $("chkOptZ").checked;
+          return [y, { ...z, fixed: lock, list: soil, badge: lock ? "Fijo: 1/√3" : soil ? "Según el terreno" : "Libre" }, b];
+        }
+        if (sec === "triangular") return [y, { ...z, lo: 0.05, auto: c, badge: c ? "Resultado: A/y²" : "Óptimo: z = 1" }];
+        const r = { k: "r", l: "Relación de llenado (<em>y/D</em>)", n: "Relación de llenado y/D", u: "", lo: 0.02, hi: 0.98, d: 3, badge: "" };
+        const D = { k: "D", l: "Diámetro interno (<em>D</em>)", n: "Diámetro interno", u: "m", lo: 0.1, hi: 10, d: 3, auto: !isB(), badge: isB() ? "Dato" : "Resultado de A y y/D" };
+        return isB() ? [D, r] : [r, D];
+      }
+      const value = (k) => {
+        const sec = state.section, p = state.params[sec];
+        if (sec !== "circular") return p[k];
+        return k === "r" ? p.r : isB() ? p.DB : diamFor(state.A, p.r);
+      };
+      // Recorrido del deslizador, siempre dentro de lo que admite la sección actual
+      function rangeOf(s) {
+        const sec = state.section, p = state.params[sec];
+        if (s.k === "r") return [0.02, 0.98];
+        if (s.k === "D") return [0.1, 10];
+        if (s.k === "z") {
+          const t = SOILS_Z[$("selSoil").value];
+          if (sec === "trapezoidal" && t) return [t[1], t[2]];
+          return [s.lo, sec === "trapezoidal" && state.constArea ? Math.min(4, Math.max(p.z, state.A / (p.y * p.y))) : 4];
+        }
+        if (s.k === "b") return [s.lo, Math.max(5, Math.ceil(p.b))];
+        const yo = Math.sqrt(state.A / (sec === "triangular" ? 1 : 2));
+        if (!state.constArea) return [0.1, 5];
+        const top = sec === "trapezoidal" && p.z > 0 ? Math.sqrt(state.A / p.z) : Infinity;
+        return [Math.max(0.1, 0.35 * yo), Math.min(10, top, Math.max(2.2 * yo, p.y))];
+      }
+
+      function buildControls() {
+        $("controlsContainer").innerHTML = specs().map((s) => {
+          const off = s.auto || s.fixed;
+          return `<div class="control-group">
+              <div class="control-top" data-help="${s.k}"><label for="num_${s.k}">${s.l}</label><span class="control-badge ${off ? "locked" : ""}" id="bdg_${s.k}">${s.badge}</span></div>
+              <div class="input-pair">
+                <input type="range" id="rng_${s.k}" step="any" ${off ? "disabled" : ""} aria-label="${s.n} (deslizador)" />
+                <div class="num-wrap"><input type="number" id="num_${s.k}" min="${s.lo}" max="${s.hi}" step="0.01" data-name="${s.n}" ${s.u ? `data-unit="${s.u}"` : ""} ${s.auto ? 'data-norange="1"' : ""} ${off || s.list ? "readonly" : ""} /><span class="num-unit">${s.u}</span></div>
+              </div>
+            </div>`;
+        }).join("");
+        SIMHID.enhance($("controlsContainer"), HELP);
+        specs().forEach((s) => {
+          const r = $("rng_" + s.k), n = $("num_" + s.k);
+          r.addEventListener("input", () => change(s.k, +(+r.value).toFixed(3), r.id));
+          n.addEventListener("input", () => change(s.k, null, n.id));
+          n.addEventListener("change", () => { if (!SIMHID.isBlocked()) showValues(); });
+        });
+        showValues();
+      }
+
+      function showValues(except) {
+        specs().forEach((s) => {
+          const v = value(s.k), r = $("rng_" + s.k), n = $("num_" + s.k);
+          if (!r) return;
+          if (r.id !== except) {
+            const [a, b] = rangeOf(s);
+            r.min = a; r.max = b; r.value = v;
+          }
+          if (n.id !== except) n.value = v.toFixed(s.d);
+        });
+        const lockA = !isConst();
+        if (except !== "numA") $("numA").value = (isB() ? computeHydraulics("circular", state.params.circular).A : state.A).toFixed(3);
+        if (except !== "rngA") $("rngA").value = $("numA").value;
+        $("numA").readOnly = $("rngA").disabled = lockA;
+        $("badgeA").textContent = lockA ? "Resultado" : "Se conserva";
+        $("badgeA").classList.toggle("locked", lockA);
+        if (state.section === "circular") {
+          const r = state.params.circular.r;
+          $("bdg_r").textContent = Math.abs(r - 0.5) < 0.0005 ? "y = r (θ = 180°)" : r < 0.5 ? "y < r (θ < 180°)" : "y > r (θ > 180°)";
+        }
+      }
+
+      // Un control cambió. v = null: se lee y valida la casilla.
+      function change(key, v, srcId) {
+        const id = "num_" + key;
+        if (v === null) {
+          const c = SIMHID.check(id);
+          if (c.err) { SIMHID.block([c.err]); return; }
+          v = c.v;
+        }
+        const err = applyParam(key, v);
+        if (err) { SIMHID.setMsg($(id), "bad", err); SIMHID.block([err]); return; }
+        sync(srcId);
+        refresh();
+      }
+      function changeArea(srcId) {
+        if (srcId === "rngA") $("numA").value = (+$("rngA").value).toFixed(3);
+        const c = SIMHID.check("numA");
+        if (c.err) { SIMHID.block([c.err]); return; }
+        state.A = c.v;
+        scaleTo(state.section, c.v);
+        sync(srcId);
+        refresh();
+      }
+      // Quita mensajes y muestra los valores vigentes, salvo en la casilla que se escribe
+      function sync(except) {
+        SIMHID.clearMsg(["numA", ...specs().map((s) => "num_" + s.k)]);
+        showValues(except);
+      }
+
+      function setupSection() {
+        const sec = state.section, circular = sec === "circular";
+        $("wrapCase").hidden = !circular;
+        $("constAreaBox").hidden = circular;
+        const semi = sec === "rectangular" || sec === "trapezoidal";
+        $("wrapInscribedCircle").hidden = $("legendExtraItem").hidden = !semi;
+        $("wrapOptZ").hidden = $("wrapSoil").hidden = sec !== "trapezoidal";
+        $("selSoil").disabled = $("chkOptZ").checked;
+        $("legendDry").textContent = circular ? "Perímetro seco" : "Borde libre (ilustrativo)";
+        $("btnApplyMEH").textContent = isB() ? "Ajustar a velocidad máxima (y/D = 0.813)" : "Ajustar a máxima eficiencia (MEH)";
+        const t = SOILS_Z[$("selSoil").value];
+        $("soilNote").textContent = t ? `Talud orientativo: ${t[1] === t[2] ? t[1].toFixed(2) : `${t[1].toFixed(2)} a ${t[2].toFixed(2)}`}. Se propone el más tendido.` : "Escriba el talud que necesite, entre 0 y 4.";
+        $("constAreaBox").classList.toggle("active-cte", state.constArea);
+        $("constAreaDesc").innerHTML = !state.constArea
+          ? "Desactivado: todas las dimensiones son independientes y el área es un resultado."
+          : { rectangular: "Al variar <strong>y</strong>, el ancho <strong>b</strong> se recalcula para conservar el área.", trapezoidal: "Al variar <strong>y</strong> o <strong>z</strong>, el ancho <strong>b</strong> se recalcula para conservar el área. Si <em>b</em> llega a 0, el canal es triangular.", triangular: "Al variar <strong>y</strong>, el talud <strong>z</strong> se recalcula para conservar el área.", circular: "" }[sec];
+        buildControls();
+        SIMHID.clearMsg(["numA"]);
+        refresh();
+      }
+
+      // =========================================================================
+      // 5. DIBUJO DE LA SECCIÓN
+      // =========================================================================
+      function drawArrow(ctx, x1, y1, x2, y2, color, headLen = 7) {
+        const dx = x2 - x1;
+        const dy = y2 - y1;
+        const angle = Math.atan2(dy, dx);
+        ctx.save();
+        ctx.strokeStyle = color;
+        ctx.fillStyle = color;
+        ctx.lineWidth = 1.5;
+
+        ctx.beginPath();
+        ctx.moveTo(x1, y1);
+        ctx.lineTo(x2, y2);
+        ctx.stroke();
+
+        // Punta en (x2, y2)
+        ctx.beginPath();
+        ctx.moveTo(x2, y2);
+        ctx.lineTo(x2 - headLen * Math.cos(angle - Math.PI / 6), y2 - headLen * Math.sin(angle - Math.PI / 6));
+        ctx.lineTo(x2 - headLen * Math.cos(angle + Math.PI / 6), y2 - headLen * Math.sin(angle + Math.PI / 6));
+        ctx.closePath();
+        ctx.fill();
+
+        // Punta en (x1, y1)
+        ctx.beginPath();
+        ctx.moveTo(x1, y1);
+        ctx.lineTo(x1 + headLen * Math.cos(angle - Math.PI / 6), y1 + headLen * Math.sin(angle - Math.PI / 6));
+        ctx.lineTo(x1 + headLen * Math.cos(angle + Math.PI / 6), y1 + headLen * Math.sin(angle + Math.PI / 6));
+        ctx.closePath();
+        ctx.fill();
+        ctx.restore();
+      }
+
+      function drawWaterSurfaceSymbol(ctx, cx, wy) {
+        ctx.save();
+        ctx.fillStyle = "#2f6f9f";
+        ctx.strokeStyle = "#2f6f9f";
+        ctx.lineWidth = 1.5;
+        // Triángulo invertido
+        ctx.beginPath();
+        ctx.moveTo(cx - 7, wy - 10);
+        ctx.lineTo(cx + 7, wy - 10);
+        ctx.lineTo(cx, wy);
+        ctx.closePath();
+        ctx.fill();
+
+        // Líneas de rizo debajo
+        ctx.beginPath();
+        ctx.moveTo(cx - 10, wy + 4);
+        ctx.lineTo(cx + 10, wy + 4);
+        ctx.moveTo(cx - 6, wy + 8);
+        ctx.lineTo(cx + 6, wy + 8);
+        ctx.stroke();
+        ctx.restore();
+      }
+
+      function drawLabelPill(ctx, text, x, y, bg = "#ffffff", fg = "#111827", border = "#d1d5db") {
+        ctx.save();
+        ctx.font = "500 12px Inter, Segoe UI, sans-serif";
+        const metrics = ctx.measureText(text);
+        const padX = 7;
+        const h = 21;
+        const w = metrics.width + padX * 2;
+        const rx = x - w / 2;
+        const ry = y - h / 2;
+
+        ctx.fillStyle = bg;
+        ctx.strokeStyle = border;
+        ctx.lineWidth = 1;
+        ctx.beginPath();
+        ctx.roundRect(rx, ry, w, h, 3);
+        ctx.fill();
+        ctx.stroke();
+
+        ctx.fillStyle = fg;
+        ctx.textAlign = "center";
+        ctx.textBaseline = "middle";
+        ctx.fillText(text, x, y + 0.5);
+        ctx.restore();
+      }
+
+      function drawChannelCanvas(targetCanvas, customWidth, customHeight) {
+        const dpr = customWidth ? 1 : (window.devicePixelRatio || 1);
+        const rect = targetCanvas.parentElement ? targetCanvas.parentElement.getBoundingClientRect() : { width: 0, height: 0 };
+        // En pantallas angostas se dibuja a 480 px y el CSS lo reduce, para que las cotas no se encimen
+        const k = rect.width ? Math.max(1, 480 / rect.width) : 1;
+        const W = customWidth || rect.width * k || 640;
+        const H = customHeight || rect.height * k || 440;
+
+        targetCanvas.width = W * dpr;
+        targetCanvas.height = H * dpr;
+
+        const ctx = targetCanvas.getContext("2d");
+        ctx.save();
+        ctx.scale(dpr, dpr);
+
+        // Fondo limpio
+        ctx.fillStyle = "#ffffff";
+        ctx.fillRect(0, 0, W, H);
+
+        // Cuadrícula sutil
+        ctx.strokeStyle = "#f3f4f6";
+        ctx.lineWidth = 1;
+        for (let gx = 0; gx < W; gx += 25) {
+          ctx.beginPath();
+          ctx.moveTo(gx, 0);
+          ctx.lineTo(gx, H);
+          ctx.stroke();
+        }
+        for (let gy = 0; gy < H; gy += 25) {
+          ctx.beginPath();
+          ctx.moveTo(0, gy);
+          ctx.lineTo(W, gy);
+          ctx.stroke();
+        }
+
+        const sec = state.section;
+        const p = state.params[sec];
+        const res = computeHydraulics(sec, p);
+
+        const padLeft = 75;
+        const padRight = 95;
+        const padTop = 58;
+        const padBottom = 68;
+        const availW = W - padLeft - padRight;
+        const availH = H - padTop - padBottom;
+
+        if (sec === "rectangular") {
+          const b = p.b;
+          const y = p.y;
+          const wallH = Math.max(y * 1.28, y + 0.35);
+          const scale = Math.min(availW / Math.max(b * 1.3, 1.2), availH / Math.max(wallH, 1.0));
+
+          const cx = padLeft + availW / 2;
+          const bottomY = padTop + availH;
+          const topWallY = bottomY - wallH * scale;
+          const waterY = bottomY - y * scale;
+          const halfB = (b * scale) / 2;
+
+          // 1. Área Hidráulica (relleno celeste)
+          ctx.fillStyle = "rgba(47, 111, 159, 0.2)";
+          ctx.fillRect(cx - halfB, waterY, halfB * 2, y * scale);
+
+          // Etiqueta interior Área A
+          if (y * scale > 28 && halfB * 2 > 55) {
+            drawLabelPill(ctx, `A = ${res.A.toFixed(3)} m²`, cx, (waterY + bottomY) / 2, "rgba(255,255,255,0.9)", "#24577d", "#2f6f9f");
+          }
+
+          // 2. Semicírculo de referencia: centro en la superficie, radio y. Solo es tangente en el óptimo
+          if ($("chkInscribed").checked) {
+            ctx.save();
+            ctx.strokeStyle = "#3f8f6b";
+            ctx.lineWidth = 2;
+            ctx.setLineDash([6, 4]);
+            ctx.beginPath();
+            ctx.arc(cx, waterY, y * scale, 0, Math.PI, false);
+            ctx.stroke();
+            ctx.restore();
+          }
+
+          // 3. Paredes secas del canal (gris)
+          ctx.strokeStyle = "#9ca3af";
+          ctx.lineWidth = 4;
+          ctx.lineCap = "round";
+          ctx.beginPath();
+          ctx.moveTo(cx - halfB, topWallY);
+          ctx.lineTo(cx - halfB, waterY);
+          ctx.moveTo(cx + halfB, topWallY);
+          ctx.lineTo(cx + halfB, waterY);
+          ctx.stroke();
+
+          // 4. Perímetro mojado P (amarillo)
+          ctx.strokeStyle = "#d99a00";
+          ctx.lineWidth = 6.5;
+          ctx.lineJoin = "round";
+          ctx.lineCap = "round";
+          ctx.beginPath();
+          ctx.moveTo(cx - halfB, waterY);
+          ctx.lineTo(cx - halfB, bottomY);
+          ctx.lineTo(cx + halfB, bottomY);
+          ctx.lineTo(cx + halfB, waterY);
+          ctx.stroke();
+
+          // 5. Superficie libre del agua (Espejo T)
+          ctx.strokeStyle = "#2f6f9f";
+          ctx.lineWidth = 3;
+          ctx.beginPath();
+          ctx.moveTo(cx - halfB, waterY);
+          ctx.lineTo(cx + halfB, waterY);
+          ctx.stroke();
+          drawWaterSurfaceSymbol(ctx, cx - halfB * 0.45, waterY);
+
+          // 6. Cotas dinámicas
+          // Cota base b
+          const dimBY = bottomY + 26;
+          drawArrow(ctx, cx - halfB, dimBY, cx + halfB, dimBY, "#374151");
+          drawLabelPill(ctx, `b = ${b.toFixed(3)} m`, cx, dimBY, "#ffffff", "#111827", "#d1d5db");
+
+          // Cota tirante y
+          const dimYX = cx + halfB + 26;
+          drawArrow(ctx, dimYX, waterY, dimYX, bottomY, "#374151");
+          drawLabelPill(ctx, `y = ${y.toFixed(3)} m`, dimYX + 34, (waterY + bottomY) / 2, "#ffffff", "#111827", "#d1d5db");
+
+          // Cota espejo T
+          const dimTY = waterY - 22;
+          drawArrow(ctx, cx - halfB, dimTY, cx + halfB, dimTY, "#2f6f9f");
+          drawLabelPill(ctx, `T = ${res.T.toFixed(3)} m`, cx + halfB * 0.35, dimTY - 14, "#ffffff", "#24577d", "#2f6f9f");
+        }
+
+        else if (sec === "trapezoidal") {
+          const b = p.b;
+          const y = p.y;
+          const z = p.z;
+          const wallH = Math.max(y * 1.28, y + 0.35);
+          const topTotalW = b + 2 * z * wallH;
+          const scale = Math.min(availW / Math.max(topTotalW * 1.15, 1.5), availH / Math.max(wallH, 1.0));
+
+          const cx = padLeft + availW / 2;
+          const bottomY = padTop + availH;
+          const topWallY = bottomY - wallH * scale;
+          const waterY = bottomY - y * scale;
+
+          const halfB = (b * scale) / 2;
+          const halfT = ((b + 2 * z * y) * scale) / 2;
+          const halfTop = (topTotalW * scale) / 2;
+
+          // 1. Área Hidráulica
+          ctx.fillStyle = "rgba(47, 111, 159, 0.2)";
+          ctx.beginPath();
+          ctx.moveTo(cx - halfT, waterY);
+          ctx.lineTo(cx - halfB, bottomY);
+          ctx.lineTo(cx + halfB, bottomY);
+          ctx.lineTo(cx + halfT, waterY);
+          ctx.closePath();
+          ctx.fill();
+
+          if (y * scale > 28) {
+            drawLabelPill(ctx, `A = ${res.A.toFixed(3)} m²`, cx, (waterY + bottomY) / 2, "rgba(255,255,255,0.9)", "#24577d", "#2f6f9f");
+          }
+
+          // 2. Semicírculo de referencia (radio y)
+          if ($("chkInscribed").checked) {
+            ctx.save();
+            ctx.strokeStyle = "#3f8f6b";
+            ctx.lineWidth = 2;
+            ctx.setLineDash([6, 4]);
+            ctx.beginPath();
+            ctx.arc(cx, waterY, y * scale, 0, Math.PI, false);
+            ctx.stroke();
+            ctx.restore();
+          }
+
+          // 3. Paredes secas
+          ctx.strokeStyle = "#9ca3af";
+          ctx.lineWidth = 4;
+          ctx.lineCap = "round";
+          ctx.beginPath();
+          ctx.moveTo(cx - halfTop, topWallY);
+          ctx.lineTo(cx - halfT, waterY);
+          ctx.moveTo(cx + halfTop, topWallY);
+          ctx.lineTo(cx + halfT, waterY);
+          ctx.stroke();
+
+          // 4. Perímetro Mojado P
+          ctx.strokeStyle = "#d99a00";
+          ctx.lineWidth = 6.5;
+          ctx.lineJoin = "round";
+          ctx.lineCap = "round";
+          ctx.beginPath();
+          ctx.moveTo(cx - halfT, waterY);
+          ctx.lineTo(cx - halfB, bottomY);
+          ctx.lineTo(cx + halfB, bottomY);
+          ctx.lineTo(cx + halfT, waterY);
+          ctx.stroke();
+
+          // 5. Espejo de agua T
+          ctx.strokeStyle = "#2f6f9f";
+          ctx.lineWidth = 3;
+          ctx.beginPath();
+          ctx.moveTo(cx - halfT, waterY);
+          ctx.lineTo(cx + halfT, waterY);
+          ctx.stroke();
+          drawWaterSurfaceSymbol(ctx, cx - halfT * 0.45, waterY);
+
+          // 6. Triángulo de talud z : 1 (H:V) en el lado izquierdo
+          if (z > 0.04 && y * scale > 35) {
+            const triY1 = waterY + (y * scale) * 0.25;
+            const triY2 = waterY + (y * scale) * 0.75;
+            const triX1 = cx - halfT + (z * (triY1 - waterY));
+            const triX2 = cx - halfT + (z * (triY2 - waterY));
+            ctx.save();
+            ctx.strokeStyle = "#374151";
+            ctx.lineWidth = 1.2;
+            ctx.beginPath();
+            ctx.moveTo(triX1, triY1);
+            ctx.lineTo(triX1, triY2);
+            ctx.lineTo(triX2, triY2);
+            ctx.stroke();
+            drawLabelPill(ctx, `z : 1 (H:V), z = ${z.toFixed(2)}`, Math.max(74, triX1 - 74), (triY1 + triY2) / 2, "#ffffff", "#111827", "#9ca3af");
+            ctx.restore();
+          }
+
+          // Cotas b, y, T
+          const dimBY = bottomY + 26;
+          drawArrow(ctx, cx - Math.max(halfB, 14), dimBY, cx + Math.max(halfB, 14), dimBY, "#374151");
+          drawLabelPill(ctx, `b = ${b.toFixed(3)} m`, cx, dimBY, "#ffffff", "#111827", "#d1d5db");
+
+          const dimYX = cx + halfT + 22;
+          drawArrow(ctx, dimYX, waterY, dimYX, bottomY, "#374151");
+          drawLabelPill(ctx, `y = ${y.toFixed(3)} m`, dimYX + 34, (waterY + bottomY) / 2, "#ffffff", "#111827", "#d1d5db");
+
+          const dimTY = waterY - 22;
+          drawArrow(ctx, cx - halfT, dimTY, cx + halfT, dimTY, "#2f6f9f");
+          drawLabelPill(ctx, `T = ${res.T.toFixed(3)} m`, cx + halfT * 0.3, dimTY - 14, "#ffffff", "#24577d", "#2f6f9f");
+        }
+
+        else if (sec === "triangular") {
+          const y = p.y;
+          const z = p.z;
+          const wallH = Math.max(y * 1.28, y + 0.35);
+          const topTotalW = 2 * z * wallH;
+          const scale = Math.min(availW / Math.max(topTotalW * 1.15, 1.5), availH / Math.max(wallH, 1.0));
+
+          const cx = padLeft + availW / 2;
+          const bottomY = padTop + availH;
+          const topWallY = bottomY - wallH * scale;
+          const waterY = bottomY - y * scale;
+
+          const halfT = z * y * scale;
+          const halfTop = (topTotalW * scale) / 2;
+
+          // 1. Área Hidráulica
+          ctx.fillStyle = "rgba(47, 111, 159, 0.2)";
+          ctx.beginPath();
+          ctx.moveTo(cx - halfT, waterY);
+          ctx.lineTo(cx, bottomY);
+          ctx.lineTo(cx + halfT, waterY);
+          ctx.closePath();
+          ctx.fill();
+
+          if (y * scale > 34) {
+            drawLabelPill(ctx, `A = ${res.A.toFixed(3)} m²`, cx, waterY + (y * scale) * 0.42, "rgba(255,255,255,0.9)", "#24577d", "#2f6f9f");
+          }
+
+          // 2. Paredes secas
+          ctx.strokeStyle = "#9ca3af";
+          ctx.lineWidth = 4;
+          ctx.lineCap = "round";
+          ctx.beginPath();
+          ctx.moveTo(cx - halfTop, topWallY);
+          ctx.lineTo(cx - halfT, waterY);
+          ctx.moveTo(cx + halfTop, topWallY);
+          ctx.lineTo(cx + halfT, waterY);
+          ctx.stroke();
+
+          // 3. Perímetro Mojado P
+          ctx.strokeStyle = "#d99a00";
+          ctx.lineWidth = 6.5;
+          ctx.lineJoin = "round";
+          ctx.lineCap = "round";
+          ctx.beginPath();
+          ctx.moveTo(cx - halfT, waterY);
+          ctx.lineTo(cx, bottomY);
+          ctx.lineTo(cx + halfT, waterY);
+          ctx.stroke();
+
+          // 4. Espejo de agua T
+          ctx.strokeStyle = "#2f6f9f";
+          ctx.lineWidth = 3;
+          ctx.beginPath();
+          ctx.moveTo(cx - halfT, waterY);
+          ctx.lineTo(cx + halfT, waterY);
+          ctx.stroke();
+          drawWaterSurfaceSymbol(ctx, cx - halfT * 0.45, waterY);
+
+          // 5. Arco del ángulo en el vértice
+          const halfVertexRad = Math.atan(z);
+          ctx.save();
+          ctx.strokeStyle = "#374151";
+          ctx.lineWidth = 1.6;
+          ctx.beginPath();
+          ctx.arc(cx, bottomY, Math.min(36, y * scale * 0.35), -Math.PI / 2 - halfVertexRad, -Math.PI / 2 + halfVertexRad);
+          ctx.stroke();
+          drawLabelPill(ctx, `β = ${res.vertexAngleDeg.toFixed(1)}°`, cx, bottomY + 22, "#ffffff", "#111827", "#9ca3af");
+          ctx.restore();
+
+          // Triángulo de talud z : 1 (H:V)
+          if (y * scale > 35) {
+            const triY1 = waterY + (y * scale) * 0.22;
+            const triY2 = waterY + (y * scale) * 0.65;
+            const triX1 = cx - halfT + z * (triY1 - waterY);
+            const triX2 = cx - halfT + z * (triY2 - waterY);
+            ctx.save();
+            ctx.strokeStyle = "#374151";
+            ctx.lineWidth = 1.2;
+            ctx.beginPath();
+            ctx.moveTo(triX1, triY1);
+            ctx.lineTo(triX1, triY2);
+            ctx.lineTo(triX2, triY2);
+            ctx.stroke();
+            drawLabelPill(ctx, `z : 1 (H:V), z = ${z.toFixed(2)}`, Math.max(74, triX1 - 74), (triY1 + triY2) / 2, "#ffffff", "#111827", "#9ca3af");
+            ctx.restore();
+          }
+
+          // Cotas y, T
+          const dimYX = cx + halfT + 22;
+          drawArrow(ctx, dimYX, waterY, dimYX, bottomY, "#374151");
+          drawLabelPill(ctx, `y = ${y.toFixed(3)} m`, dimYX + 34, (waterY + bottomY) / 2, "#ffffff", "#111827", "#d1d5db");
+
+          const dimTY = waterY - 22;
+          drawArrow(ctx, cx - halfT, dimTY, cx + halfT, dimTY, "#2f6f9f");
+          drawLabelPill(ctx, `T = ${res.T.toFixed(3)} m`, cx + halfT * 0.3, dimTY - 14, "#ffffff", "#24577d", "#2f6f9f");
+        }
+
+        else if (sec === "circular") {
+          const D = res.D;
+          const r = res.r;
+          const y = res.y;
+          const theta = res.theta;
+
+          const scale = Math.min(availW / (D * 1.45), availH / (D * 1.25));
+          const cx = padLeft + availW / 2 - 12;
+          const cy = padTop + availH / 2 + 6;
+          const Rpx = r * scale;
+          const bottomY = cy + Rpx;
+          const topY = cy - Rpx;
+          const waterY = bottomY - y * scale;
+
+          // Puntos de intersección del espejo de agua con la circunferencia
+          // En coordenadas canvas: ángulo 0 = derecha, PI/2 = abajo (solera), PI = izquierda, -PI/2 = arriba
+          // El agua moja el arco simétrico alrededor de +PI/2 (abajo), con amplitud total theta:
+          const startWetAngle = Math.PI / 2 - theta / 2;
+          const endWetAngle = Math.PI / 2 + theta / 2;
+
+          const xRight = cx + Rpx * Math.cos(startWetAngle);
+          const xLeft = cx + Rpx * Math.cos(endWetAngle);
+
+          // 1. Área Hidráulica (segmento circular mojado)
+          ctx.fillStyle = "rgba(47, 111, 159, 0.2)";
+          ctx.beginPath();
+          ctx.arc(cx, cy, Rpx, startWetAngle, endWetAngle, false);
+          ctx.closePath();
+          ctx.fill();
+
+          // 2. Sector sombreado del ángulo central interno θ (distinguible tanto si θ <= 180° como si θ > 180°)
+          ctx.save();
+          ctx.fillStyle = "rgba(55, 65, 81, 0.06)";
+          ctx.beginPath();
+          ctx.moveTo(cx, cy);
+          ctx.arc(cx, cy, Rpx * 0.36, startWetAngle, endWetAngle, false);
+          ctx.closePath();
+          ctx.fill();
+
+          // Arco exterior del ángulo θ con flecha
+          ctx.strokeStyle = "#374151";
+          ctx.lineWidth = 1.8;
+          ctx.beginPath();
+          ctx.arc(cx, cy, Rpx * 0.36, startWetAngle, endWetAngle, false);
+          ctx.stroke();
+
+          // Radios desde el centro O hasta los bordes del espejo de agua
+          ctx.strokeStyle = "#6b7280";
+          ctx.lineWidth = 1.2;
+          ctx.setLineDash([5, 4]);
+          ctx.beginPath();
+          ctx.moveTo(xLeft, waterY);
+          ctx.lineTo(cx, cy);
+          ctx.lineTo(xRight, waterY);
+          ctx.stroke();
+          ctx.restore();
+
+          // 3. Contorno completo seco del tubo (gris)
+          ctx.strokeStyle = "#9ca3af";
+          ctx.lineWidth = 4.5;
+          ctx.beginPath();
+          ctx.arc(cx, cy, Rpx, 0, Math.PI * 2);
+          ctx.stroke();
+
+          // 4. Perímetro mojado P (amarillo, sobre el arco mojado)
+          ctx.strokeStyle = "#d99a00";
+          ctx.lineWidth = 7;
+          ctx.lineCap = "round";
+          ctx.beginPath();
+          ctx.arc(cx, cy, Rpx, startWetAngle, endWetAngle, false);
+          ctx.stroke();
+
+          // 5. Espejo de agua T
+          ctx.strokeStyle = "#2f6f9f";
+          ctx.lineWidth = 3;
+          ctx.beginPath();
+          ctx.moveTo(xLeft, waterY);
+          ctx.lineTo(xRight, waterY);
+          ctx.stroke();
+          if (Math.abs(xRight - xLeft) > 24) {
+            drawWaterSurfaceSymbol(ctx, cx - Math.abs(xRight - xLeft) * 0.25, waterY);
+          }
+
+          // 6. Centro O de la circunferencia y línea horizontal de diámetro (r)
+          ctx.save();
+          ctx.strokeStyle = "#d1d5db";
+          ctx.lineWidth = 1.2;
+          ctx.setLineDash([3, 3]);
+          ctx.beginPath();
+          ctx.moveTo(cx - Rpx, cy);
+          ctx.lineTo(cx + Rpx, cy);
+          ctx.stroke();
+          ctx.restore();
+
+          ctx.fillStyle = "#111827";
+          ctx.beginPath();
+          ctx.arc(cx, cy, 4.5, 0, Math.PI * 2);
+          ctx.fill();
+          drawLabelPill(ctx, "O", cx - 16, cy - 14, "#ffffff", "#374151", "#d1d5db");
+
+          // Etiqueta del ángulo central θ
+          const thetaLabelY = cy + Math.min(Rpx * 0.56, 54);
+          drawLabelPill(
+            ctx,
+            `θ = ${res.thetaDeg.toFixed(1)}° (${res.theta.toFixed(3)} rad)`,
+            cx,
+            thetaLabelY,
+            "#ffffff",
+            "#111827",
+            "#9ca3af"
+          );
+
+          // Etiqueta de Área A
+          if (y * scale > 32) {
+            const areaY = y > r ? cy + Rpx * 0.78 : (waterY + bottomY) / 2 + 12;
+            if (Math.abs(areaY - thetaLabelY) > 22) {
+              drawLabelPill(ctx, `A = ${res.A.toFixed(3)} m²`, cx, areaY, "rgba(255,255,255,0.9)", "#24577d", "#2f6f9f");
+            }
+          }
+
+          // Cota Diámetro D a la izquierda
+          const dimDX = cx - Rpx - 28;
+          drawArrow(ctx, dimDX, topY, dimDX, bottomY, "#374151");
+          drawLabelPill(ctx, `D = ${D.toFixed(3)} m`, dimDX - 32, cy, "#ffffff", "#111827", "#d1d5db");
+
+          // Cota Tirante y a la derecha
+          const dimYX = cx + Rpx + 26;
+          drawArrow(ctx, dimYX, waterY, dimYX, bottomY, "#374151");
+          drawLabelPill(ctx, `y = ${y.toFixed(3)} m`, dimYX + 36, (waterY + bottomY) / 2, "#ffffff", "#111827", "#d1d5db");
+
+          // Etiqueta Espejo T
+          if (Math.abs(xRight - xLeft) > 30) {
+            drawLabelPill(ctx, `T = ${res.T.toFixed(3)} m`, cx + Math.abs(xRight - xLeft) * 0.25, waterY - 16, "#ffffff", "#24577d", "#2f6f9f");
+          }
+        }
+
+        ctx.restore();
+      }
+
+      // =========================================================================
+      // 6. GRÁFICA
+      // =========================================================================
+      function chartData() {
+        const sec = state.section, p = state.params[sec], res = computeHydraulics(sec, p), A = res.A;
+        const N = 160, pts = [];
+        if (isB()) {
+          const full = circ(p.DB, 1);
+          for (let i = 1; i <= N; i++) {
+            const h = circ(p.DB, i / N), v = Math.pow(h.R / full.R, 2 / 3);
+            pts.push({ x: i / N, a: v, b: (v * h.A) / full.A });
+          }
+          return { B: true, pts, cur: { x: p.r, a: res.v, b: res.q }, marks: [[PEAK_V, "V máx: 0.813"], [PEAK_Q, "Q máx: 0.938"]], xl: "Relación de llenado y/D", x0: 0, x1: 1 };
+        }
+        if (sec === "circular") {
+          for (let i = 0; i <= N; i++) { const r = 0.05 + (0.93 * i) / N, h = circ(diamFor(A, r), r); pts.push({ x: r, a: h.P, b: h.R }); }
+          return { pts, cur: { x: p.r, a: res.P, b: res.R }, marks: [[0.5, "MEH (dP/dy = 0)"]], xl: "Relación de llenado y/D", x0: Math.min(0.05, p.r), x1: 0.98 };
+        }
+        const yo = res.yOpt;
+        let x0 = Math.min(0.4 * yo, 0.95 * res.y), x1 = Math.max(2.1 * yo, 1.1 * res.y), P;
+        if (sec === "rectangular") P = (y) => A / y + 2 * y;
+        else if (sec === "triangular") P = (y) => 2 * Math.sqrt(y * y + (A * A) / (y * y));
+        else {
+          const z = p.z, m = Math.sqrt(1 + z * z);
+          P = (y) => A / y - z * y + 2 * y * m;
+          if (z > 0) x1 = Math.min(x1, Math.sqrt(A / z));
+        }
+        for (let i = 0; i <= N; i++) { const y = x0 + ((x1 - x0) * i) / N; pts.push({ x: y, a: P(y), b: A / P(y) }); }
+        return { pts, cur: { x: res.y, a: res.P, b: res.R }, marks: [[yo, "MEH (dP/dy = 0)"]], xl: "Tirante y (m)", x0, x1 };
+      }
+
+      function drawChart(cv, w0, h0) {
+        const dpr = w0 ? 2 : window.devicePixelRatio || 1;
+        const rect = w0 ? null : cv.parentElement.getBoundingClientRect();
+        const W = w0 || rect.width || 340, H = h0 || rect.height || 235;
+        cv.width = W * dpr; cv.height = H * dpr;
+        const ctx = cv.getContext("2d"), d = chartData();
+        ctx.scale(dpr, dpr);
+        ctx.fillStyle = "#fff"; ctx.fillRect(0, 0, W, H);
+        const L = 46, R = 50, T = 34, B = 40, pw = W - L - R, ph = H - T - B;
+        const X = (x) => L + ((x - d.x0) / (d.x1 - d.x0)) * pw;
+        const scale = (k, zero) => {
+          let lo = Math.min(d.cur[k], ...d.pts.map((q) => q[k])), hi = Math.max(d.cur[k], ...d.pts.map((q) => q[k]));
+          if (zero) lo = 0;
+          const st = niceStep((hi - lo) || 1, 5);
+          lo = Math.floor(lo / st) * st; hi = Math.ceil(hi / st + 0.05) * st;
+          return { lo, hi, st, y: (v) => T + ph - ((v - lo) / (hi - lo)) * ph };
+        };
+        const sa = d.B ? { lo: 0, hi: 1.2, st: 0.2, y: (v) => T + ph - (v / 1.2) * ph } : scale("a", false);
+        const sb = d.B ? sa : scale("b", true);
+        const dec = (st) => Math.max(0, Math.min(4, -Math.floor(Math.log10(st) + 1e-9) + (Math.abs(st / Math.pow(10, Math.floor(Math.log10(st) + 1e-9)) - 2.5) < 0.01 ? 1 : 0)));
+        const col = d.B ? ["#3f8f6b", "#b5523b"] : ["#d99a00", "#111827"], txt = d.B ? ["#2f6b52", "#96361f"] : ["#8a6200", "#111827"];
+        ctx.font = "500 10.5px Inter, Segoe UI, sans-serif"; ctx.lineWidth = 1;
+        const ticks = (s, side, c) => {
+          const n = Math.round((s.hi - s.lo) / s.st);
+          for (let i = 0; i <= n; i++) {
+            const v = s.lo + i * s.st, y = s.y(v);
+            if (side === "l") { ctx.strokeStyle = "#eef0f3"; ctx.beginPath(); ctx.moveTo(L, y); ctx.lineTo(L + pw, y); ctx.stroke(); }
+            ctx.fillStyle = c; ctx.textAlign = side === "l" ? "right" : "left";
+            ctx.fillText(f(v, dec(s.st)), side === "l" ? L - 6 : L + pw + 6, y + 3.5);
+          }
+        };
+        ticks(sa, "l", d.B ? "#6b7280" : txt[0]);
+        if (!d.B) ticks(sb, "r", txt[1]);
+        const sx = niceStep(d.x1 - d.x0, 6);
+        ctx.textAlign = "center"; ctx.fillStyle = "#6b7280"; ctx.strokeStyle = "#d1d5db";
+        for (let x = Math.ceil(d.x0 / sx - 1e-9) * sx; x <= d.x1 + 1e-9; x += sx) { ctx.beginPath(); ctx.moveTo(X(x), T + ph); ctx.lineTo(X(x), T + ph + 4); ctx.stroke(); ctx.fillText(f(x, dec(sx)), X(x), T + ph + 16); }
+        ctx.strokeRect(L, T, pw, ph);
+        ctx.font = "600 10.5px Inter, Segoe UI, sans-serif";
+        ctx.textAlign = "left"; ctx.fillStyle = txt[0]; ctx.fillText(d.B ? "V/V₀, Q/Q₀" : "P (m)", 4, 13);
+        if (!d.B) { ctx.textAlign = "right"; ctx.fillStyle = txt[1]; ctx.fillText("R (m)", W - 4, 13); }
+        ctx.textAlign = "center"; ctx.fillStyle = "#6b7280"; ctx.fillText(d.xl, L + pw / 2, H - 6);
+        d.marks.forEach(([x, t], i) => {
+          ctx.strokeStyle = "#3f8f6b"; ctx.lineWidth = 1.4; ctx.setLineDash([4, 4]);
+          ctx.beginPath(); ctx.moveTo(X(x), T); ctx.lineTo(X(x), T + ph); ctx.stroke(); ctx.setLineDash([]);
+          ctx.fillStyle = "#2f6b52"; ctx.textAlign = d.marks.length > 1 ? (i ? "center" : "right") : "center";
+          ctx.fillText(t, X(x) + (d.marks.length > 1 && !i ? 6 : 0), T - 7);
+        });
+        ["b", "a"].forEach((k) => {
+          const s = k === "a" ? sa : sb, i = k === "a" ? 0 : 1;
+          ctx.strokeStyle = col[i]; ctx.lineWidth = 2.3; ctx.beginPath();
+          d.pts.forEach((q, j) => (j ? ctx.lineTo(X(q.x), s.y(q[k])) : ctx.moveTo(X(q.x), s.y(q[k]))));
+          ctx.stroke();
+        });
+        // Valor del punto actual sobre cada curva
+        ["a", "b"].forEach((k, i) => {
+          const s = k === "a" ? sa : sb, x = X(d.cur.x), y = s.y(d.cur[k]);
+          ctx.fillStyle = col[i]; ctx.strokeStyle = "#fff"; ctx.lineWidth = 1.5;
+          ctx.beginPath(); ctx.arc(x, y, 5, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+          const t = `${d.B ? ["V/V₀", "Q/Q₀"][i] : ["P", "R"][i]} = ${f(d.cur[k], 3)}${d.B ? "" : " m"}`;
+          ctx.font = "600 11px Inter, Segoe UI, sans-serif";
+          const w = ctx.measureText(t).width, right = x + w + 14 < L + pw, tx = right ? x + 9 : x - 9 - w;
+          const up = d.B ? (k === "a") === (d.cur.a >= d.cur.b) : k === "b" ? y > T + 24 : false;
+          const ty = Math.max(T + 12, Math.min(T + ph - 5, up ? y - 9 : y + 17));
+          ctx.fillStyle = "rgba(255,255,255,.85)"; ctx.fillRect(tx - 2, ty - 10, w + 4, 13);
+          ctx.fillStyle = txt[i]; ctx.textAlign = "left"; ctx.fillText(t, tx, ty);
+        });
+      }
+
+      // =========================================================================
+      // 7. PANEL DE RESULTADOS
+      // =========================================================================
+      const TITLES = { rectangular: "Sección transversal rectangular", trapezoidal: "Sección transversal trapezoidal", triangular: "Sección transversal triangular", circular: "Sección transversal circular" };
+      let S = null;
+
+      function advice(sec, res) {
+        const high = res.dPdy > 0;
+        if (sec === "triangular") return high ? "disminuir y y aumentar z hacia 1" : "aumentar y y disminuir z hacia 1";
+        if (sec === "circular") return high ? "disminuir y/D hacia 0.50 (D aumenta)" : "aumentar y/D hacia 0.50 (D disminuye)";
+        return high ? "disminuir y y aumentar b" : "aumentar y y disminuir b";
+      }
+
+      function updateResults() {
+        const sec = state.section, p = state.params[sec], res = computeHydraulics(sec, p), B = isB();
+        S = { sec, p, res, B };
+        $("canvasTitle").textContent = TITLES[sec];
+        $("canvasRatioBadge").textContent = res.ratioText;
+        $("valA").textContent = `${f(res.A, 4)} m²`;
+        $("subA").textContent = isConst() ? "Se mantiene constante" : B ? "Cambia con el llenado" : "Resultado de las dimensiones";
+        $("valP").textContent = `${f(res.P, 4)} m`;
+        $("valR").textContent = `${f(res.R, 4)} m`;
+        $("subR").textContent = `${B ? "R máximo para este D" : "R óptimo para esta área"}${sec === "trapezoidal" ? " y talud" : ""}: ${f(res.rOpt, 4)} m`;
+        $("valT").textContent = `${f(res.T, 4)} m`;
+
+        S.qr = B ? null : Math.pow(res.R / res.rOpt, 2 / 3);
+        if (B) {
+          $("titQ").innerHTML = "Velocidad y caudal respecto al tubo lleno";
+          $("valQ").innerHTML = html(`V/V_{0} = ${f(res.v, 3)} · Q/Q_{0} = ${f(res.q, 3)}`);
+          $("subQ").textContent = "Con Manning, a igual D, n y S₀, y n constante con el llenado";
+        } else {
+          $("titQ").innerHTML = "Caudal respecto al óptimo <i>Q</i>/<i>Q</i><sub>óptimo</sub>";
+          $("valQ").textContent = f(S.qr, 3);
+          $("subQ").textContent = `(R/R óptimo)^(2/3), a igual área, n y S₀. ${res.isOptimal ? "Es el máximo." : `Conduce ${f((1 - S.qr) * 100, 1)} % menos que la óptima.`}`;
+        }
+
+        $("tileTheta").hidden = sec !== "circular";
+        if (sec === "circular") {
+          $("valTheta").textContent = `${f(res.thetaDeg, 1)}° · ${f(res.theta, 3)} rad`;
+          $("badgeThetaRegime").textContent = Math.abs(res.ratioYD - 0.5) < 0.0005 ? "y = r (semicírculo)" : res.ratioYD < 0.5 ? "y < r (θ < 180°)" : "y > r (θ > 180°)";
+          $("subTheta").textContent = `y = ${f(res.y, 3)} m · θ = 2·arccos(1 − 2y/D)`;
+        }
+
+        let t, s;
+        if (B) {
+          const v = Math.abs(p.r - PEAK_V) < 0.005, q = Math.abs(p.r - PEAK_Q) < 0.005;
+          t = v ? "Velocidad máxima para este diámetro" : q ? "Caudal máximo para este diámetro" : "Diámetro fijo";
+          s = (v ? "También R es máximo: 1.217 veces el de la sección llena. " : q ? "Q es 1.076 veces el de tubo lleno. Es una zona inestable, no recomendable para diseño. " : "La velocidad es máxima en y/D = 0.813 y el caudal en y/D = 0.938. ") + 'Para diseñar un tramo use <a href="../tuberias-parcialmente-llenas/index.html">Tuberías parcialmente llenas</a>.';
+        } else if (res.isOptimal) {
+          t = sec === "trapezoidal" ? (res.isGlobalOpt ? "Óptimo global: medio hexágono (z = 1/√3)" : `Óptimo para este talud (z = ${f(p.z, 3)})`) : "Máxima eficiencia hidráulica alcanzada";
+          s = "dP/dy ≈ 0: perímetro mojado mínimo y radio hidráulico máximo." + (sec === "trapezoidal" && !res.isGlobalOpt ? " El óptimo global exige además z = 1/√3 ≈ 0.577." : "");
+        } else {
+          t = "Sección fuera del óptimo";
+          s = `dP/dy = ${f(res.dPdy, 3)} ≠ 0. Para acercarse al óptimo: ${advice(sec, res)}.`;
+        }
+        $("mehBanner").classList.toggle("is-optimal", res.isOptimal);
+        $("mehStatusTitle").textContent = t;
+        $("mehStatusSub").innerHTML = s;
+        S.status = `${t}. ${B ? "" : s}`;
+
+        const near = (sec === "rectangular" || sec === "trapezoidal") && res.isOptimal;
+        $("legendSemi").innerHTML = near ? "Semicírculo de radio <i>y</i>, inscrito" : "Semicírculo de radio <i>y</i> (no es tangente)";
+        if (near) $("legendSemi").innerHTML = "Semicírculo de radio <i>y</i>, inscrito (MEH)";
+
+        // Comparación
+        const A = isB() ? res.A : state.A, base = Math.sqrt(2 * Math.PI);
+        S.cmp = [["Semicírculo", base], ["Medio hexágono", Math.sqrt(4 * Math.sqrt(3))], ["Rectángulo (b = 2y)", Math.sqrt(8)], ["Triángulo (z = 1)", Math.sqrt(8)], ["Su sección actual", res.P / Math.sqrt(res.A)]]
+          .map(([l, k]) => [l, f(k, 3), `${f((k / base - 1) * 100, 1)} %`, f(k * Math.sqrt(A), 3), f(Math.sqrt(A) / k, 3)]);
+        $("cmpArea").textContent = `Con A = ${f(A, 3)} m²`;
+        $("cmpBody").innerHTML = S.cmp.map((r, i) => `<tr${i === 4 ? ' class="cur"' : ""}>${r.map((c) => `<td>${c}</td>`).join("")}</tr>`).join("");
+
+        $("chartTitle").textContent = B ? "V/V₀ y Q/Q₀ con D fijo" : sec === "circular" ? "Curvas P y R frente a y/D, con A constante" : `Curvas P(y) y R(y) con A${sec === "trapezoidal" ? " y z constantes" : " constante"}`;
+        const li = (c, t2, dash) => `<span class="legend-item"><span class="swatch line" style="background: ${dash ? `repeating-linear-gradient(90deg, ${c} 0 4px, transparent 4px 8px)` : c};"></span><span>${t2}</span></span>`;
+        $("chartLegend").innerHTML = B
+          ? li("#3f8f6b", "<i>V</i>/<i>V</i><sub>0</sub>") + li("#b5523b", "<i>Q</i>/<i>Q</i><sub>0</sub>") + li("#3f8f6b", "Máximos", true)
+          : li("#d99a00", "Perímetro mojado <i>P</i> (eje izquierdo)") + li("#111827", "Radio hidráulico <i>R</i> (eje derecho)") + li("#3f8f6b", "MEH (<i>dP</i>/<i>dy</i> = 0)", true);
+        $("chartCaption").innerHTML = B
+          ? "Con <i>D</i> fijo el área cambia con el llenado. Por eso los máximos no están en <i>y</i>/<i>D</i> = 0.50."
+          : "Con <i>A</i> constante, el mínimo de <i>P</i> coincide con el máximo de <i>R</i> = <i>A</i>/<i>P</i>, justo donde <i>dP</i>/<i>dy</i> = 0.";
+        theory(sec, B);
+      }
+
+      function theory(sec, B) {
+        $("theoryBox").innerHTML = {
+          rectangular: `
+            <h3>Deducción analítica (sección rectangular)</h3>
+            <div>Con <strong>A = b · y = cte</strong> ⇒ <strong>b = A/y</strong>:</div>
+            <code class="formula-pill">P(y) = A/y + 2y &nbsp;⇒&nbsp; dP/dy = −A/y² + 2 = 0</code>
+            <div>Igualando a cero: <strong>A = 2y²</strong> ⇒ <strong>b = 2y</strong> (medio cuadrado).</div>
+            <div>Radio hidráulico óptimo: <strong>R = y/2 = √(A/8)</strong>.</div>`,
+          trapezoidal: `
+            <h3>Deducción analítica (sección trapezoidal)</h3>
+            <div>Con <strong>A = (b + z·y)·y = cte</strong> ⇒ <strong>b = A/y − z·y</strong>:</div>
+            <code class="formula-pill">P(y) = A/y − z·y + 2y√(1+z²) &nbsp;⇒&nbsp; dP/dy = 0</code>
+            <div>Óptimo para un talud <em>z</em> dado: <strong>b = 2y(√(1+z²) − z)</strong>, con <strong>R = y/2 = ½·√(A/(2√(1+z²) − z))</strong>.</div>
+            <div class="pedagogical-note"><strong>Óptimo global (dP/dz = 0):</strong> si también se optimiza el talud, resulta <strong>z = 1/√3 ≈ 0.577</strong> (paredes a 60°), la mitad de un hexágono regular.</div>`,
+          triangular: `
+            <h3>Deducción analítica (sección triangular)</h3>
+            <div>Con <strong>A = z · y² = cte</strong> ⇒ <strong>z = A/y²</strong>:</div>
+            <code class="formula-pill">P(y) = 2y√(1+z²) = 2√(y² + A²/y²) &nbsp;⇒&nbsp; dP/dy = 0</code>
+            <div>Derivando respecto a <em>y</em>: <strong>y⁴ = A²</strong> ⇒ <strong>z = 1</strong> (ángulo del vértice β = 90°).</div>
+            <div>Radio hidráulico óptimo: <strong>R = y/(2√2) = √(A/8)</strong>.</div>`,
+          circular: B ? `
+            <h3>Diámetro fijo (caso B)</h3>
+            <div>El área cambia con el llenado. Con Manning y <em>n</em> constante:</div>
+            <code class="formula-pill">V/V₀ = (R/R₀)<sup>2/3</sup> &nbsp;|&nbsp; Q/Q₀ = (A/A₀)(R/R₀)<sup>2/3</sup></code>
+            <div>• <strong>y/D = 0.813 (θ = 257.5°):</strong> dR/dθ = 0, velocidad máxima.</div>
+            <div>• <strong>y/D = 0.938 (θ = 302.4°):</strong> caudal máximo.</div>
+            <div class="pedagogical-note">En <strong>y/D = 0.50</strong>, R = D/4, igual que a tubo lleno. Con D fijo ese punto no es un óptimo.</div>` : `
+            <h3>Área constante, D libre (caso A)</h3>
+            <div>Para cada θ hay un único diámetro:</div>
+            <code class="formula-pill">D = √(8A/(θ − sen θ)) &nbsp;|&nbsp; P = D·θ/2 = √(2A)·θ/√(θ − sen θ)</code>
+            <div><strong>dP/dθ = 0</strong> ocurre en <strong>θ = π (180°)</strong>: el <strong>semicírculo</strong>, con y = D/2 y R = D/4 = √(A/(2π)).</div>
+            <div>Como D también varía con θ: <strong>dP/dy = (dP/dθ)/(dy/dθ)</strong>, con</div>
+            <code class="formula-pill">dy/dθ = (D/4)·[sen(θ/2) − (1 − cos(θ/2))(1 − cos θ)/(θ − sen θ)]</code>`
+        }[sec];
+      }
+
+      function refresh() {
+        SIMHID.block(null);
+        updateResults();
+        drawChannelCanvas($("channelCanvas"));
+        drawChart($("chartCanvas"));
+      }
+
+      // =========================================================================
+      // 8. EVENTOS
+      // =========================================================================
+      const goTab = SIMHID.tabs(document.querySelector(".tabs-bar"), (sec) => {
+        if (state.constArea) scaleTo(sec, state.A);
+        state.section = sec;
+        if (!state.constArea && sec !== "circular") state.A = computeHydraulics(sec, state.params[sec]).A;
+        setupSection();
+      });
+      $("selCase").addEventListener("change", () => { state.circCase = $("selCase").value; setupSection(); });
+      $("chkConstArea").addEventListener("change", () => {
+        state.constArea = $("chkConstArea").checked;
+        setupSection();
+        if (state.constArea) { const c = SIMHID.check("numA"); if (c.err) SIMHID.block([c.err]); }
+      });
+      $("rngA").addEventListener("input", () => changeArea("rngA"));
+      $("numA").addEventListener("input", () => changeArea("numA"));
+      $("numA").addEventListener("change", () => { if (!SIMHID.isBlocked()) showValues(); });
+      $("chkInscribed").addEventListener("change", () => drawChannelCanvas($("channelCanvas")));
+
+      // Fija un talud; si con el tirante actual no cabe, pasa al tirante óptimo y lo avisa
+      function setZ(z) {
+        if (applyParam("z", z)) {
+          Object.assign(state.params.trapezoidal, optTrap(state.A, z));
+          showToast(`Con z = ${f(z, 2)} el tirante anterior no era posible: se muestra el óptimo para ese talud`);
+        }
+      }
+      $("selSoil").addEventListener("change", () => { const t = SOILS_Z[$("selSoil").value]; if (t) setZ(t[3]); setupSection(); });
+      $("chkOptZ").addEventListener("change", () => {
+        if ($("chkOptZ").checked) { $("selSoil").value = "otro"; setZ(SQ3); }
+        setupSection();
+      });
+      $("btnApplyMEH").addEventListener("click", applyMEH);
+      $("btnReset").addEventListener("click", () => {
+        const sec = state.section;
+        state = initial();
+        SIMHID.resetFields($("inputs"));
+        $("selSoil").value = "otro";
+        goTab(sec); // conserva la pestaña abierta; lo demás vuelve a su valor inicial
+        showToast("Valores iniciales restablecidos en las cuatro secciones");
+      });
+
+      // =========================================================================
+      // 9. EXPORTACIÓN
+      // =========================================================================
+      const NAME = { rectangular: "rectangular", trapezoidal: "trapezoidal", triangular: "triangular", circular: "circular" };
+      function inputRows() {
+        const { sec, p, res, B } = S;
+        const rows = [["Sección", NAME[sec]], ["Modo", sec === "circular" ? $("selCase").selectedOptions[0].textContent : state.constArea ? "Área constante" : "Dimensiones libres"]];
+        if (isConst()) rows.push(["Área hidráulica A (m²)", f(state.A, 3)]);
+        if (sec === "circular") { if (B) rows.push(["Diámetro interno D (m)", f(p.DB, 3)]); rows.push(["Relación de llenado y/D", f(p.r, 3)]); }
+        else {
+          rows.push(["Tirante y (m)", f(p.y, 3)]);
+          if (sec === "trapezoidal") rows.push(["Terreno", $("selSoil").selectedOptions[0].textContent], ["Talud z (H:V)", f(p.z, 3)]);
+          if (!state.constArea) { if (sec !== "triangular") rows.push(["Ancho de solera b (m)", f(p.b, 3)]); else rows.push(["Talud z (H:V)", f(p.z, 3)]); }
+        }
+        return rows;
+      }
+      function resultRows() {
+        const { sec, p, res, B } = S, r = [];
+        if (sec === "circular") r.push(["Diámetro interno D (m)", f(res.D, 3)], ["Tirante y (m)", f(res.y, 3)], ["Ángulo central θ (°)", f(res.thetaDeg, 1)]);
+        else {
+          if (sec !== "triangular") r.push(["Ancho de solera b (m)", f(p.b, 3)]);
+          else r.push(["Talud z (H:V)", f(p.z, 3)], ["Ángulo del vértice β (°)", f(res.vertexAngleDeg, 1)]);
+        }
+        r.push(["Área hidráulica A (m²)", f(res.A, 4)], ["Perímetro mojado P (m)", f(res.P, 4)], ["Radio hidráulico R (m)", f(res.R, 4)], [B ? "R máximo para este D (m)" : "R óptimo para esta área (m)", f(res.rOpt, 4)], ["Espejo de agua T (m)", f(res.T, 4)]);
+        if (B) r.push(["V/V_{0}", f(res.v, 3)], ["Q/Q_{0}", f(res.q, 3)]);
+        else r.push(["dP/dy", res.isOptimal ? "≈ 0" : f(res.dPdy, 3)], ["Q/Q_{óptimo}", f(S.qr, 3)]);
+        return r;
+      }
+      const CMP_HEAD = ["Sección óptima", "P/√A", "Exceso sobre el semicírculo", "P (m)", "R (m)"];
+      function exportCSV() {
+        const d = chartData();
+        return SIMHID.csv(`simhid_maxima_eficiencia_${S.sec}.csv`, TOOL, [
+          { t: "Datos de entrada", rows: inputRows() },
+          { t: "Resultados", rows: [...resultRows(), ["Estado", S.status]] },
+          { t: "Comparación entre secciones óptimas", rows: [CMP_HEAD, ...S.cmp] },
+          { t: "Curvas", rows: [d.B ? ["y/D", "V/V_{0}", "Q/Q_{0}"] : [d.xl, "P (m)", "R (m)"], ...d.pts.filter((_, i) => i % 4 === 0).map((q) => [q.x.toFixed(4), q.a.toFixed(4), q.b.toFixed(4)])] }
+        ]);
+      }
+      function exportPNG() {
+        const c1 = document.createElement("canvas"), c2 = document.createElement("canvas");
+        drawChannelCanvas(c1, 900, 560);
+        drawChart(c2, 690, 290);
+        const semi = !$("legendExtraItem").hidden && $("chkInscribed").checked;
+        return SIMHID.png({
+          file: `simhid_maxima_eficiencia_${S.sec}.png`, tool: TOOL, title: `Máxima eficiencia hidráulica: sección ${NAME[S.sec]}`,
+          figs: [{ img: c1, w: 900, h: 560 }, { img: c2, w: 690, h: 290, title: $("chartTitle").textContent }],
+          legend: [{ color: "#d99a00", label: S.B ? "Perímetro mojado P" : "Perímetro mojado P (dibujo y curva)" }, { color: "#2f6f9f", label: "Espejo de agua T" }, { color: "#9ca3af", label: $("legendDry").textContent }, ...(semi ? [{ color: "#3f8f6b", dash: [6, 4], label: $("legendSemi").textContent }] : []), ...(S.B ? [{ color: "#3f8f6b", label: "V/V₀" }, { color: "#b5523b", label: "Q/Q₀" }] : [{ color: "#111827", label: "Radio hidráulico R (curva)" }])],
+          inputs: inputRows(), wideInputs: true,
+          tables: [{ title: "Resultados", head: ["Variable", "Valor"], rows: resultRows(), first: 0.55 }, { title: "Comparación entre secciones óptimas", head: ["Sección", "P/√A", "Exceso", "P (m)", "R (m)"], rows: S.cmp, first: 0.36 }],
+          notes: [S.status]
+        });
+      }
+      $("btnExportPng").addEventListener("click", exportPNG);
+      $("btnExportCsv").addEventListener("click", exportCSV);
+
+      let rt = null;
+      window.addEventListener("resize", () => { clearTimeout(rt); rt = setTimeout(() => { if (!SIMHID.isBlocked()) refresh(); }, 80); });
+
+      $("selSoil").innerHTML = Object.entries(SOILS_Z).map(([k, t]) => `<option value="${k}">${t[0]}</option>`).join("") + '<option value="otro" selected>Otro valor</option>';
+      SIMHID.enhance($("inputs"), HELP);
+      SIMHID.howto("eficiencia");
+      SIMHID.footer(TOOL, "Geometría de la sección con área hidráulica constante; MEH: perímetro mojado mínimo (<i>dP</i>/<i>dy</i> = 0).");
+      goTab("rectangular");
+      if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => { if (!SIMHID.isBlocked()) refresh(); });
+    })();
+  </script>
+</body>
+</html>

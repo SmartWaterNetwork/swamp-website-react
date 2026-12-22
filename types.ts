@@ -29,6 +29,19 @@ export interface Software {
   url?: string;
 }
 
+export interface SimhidTool {
+  id: string;
+  name: string;
+  description: string;
+  url: string;
+}
+
+export interface SimhidGroup {
+  title: string;
+  icon: string;
+  tools: SimhidTool[];
+}
+
 export interface BlogPost {
   id: string;
   title: string;

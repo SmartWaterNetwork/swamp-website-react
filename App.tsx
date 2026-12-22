@@ -12,7 +12,10 @@ import Investigacion from './pages/Investigacion';
 import RecursosAcademicos from './pages/RecursosAcademicos';
 
 const App: React.FC = () => {
-  const [currentPage, setCurrentPage] = useState<Page>(Page.HOME);
+  // Los simuladores SIMHID enlazan de vuelta a /#simhid, que abre la página Software.
+  const [currentPage, setCurrentPage] = useState<Page>(() =>
+    window.location.hash === '#simhid' ? Page.SOFTWARE : Page.HOME
+  );
 
   const renderContent = useCallback(() => {
     switch (currentPage) {

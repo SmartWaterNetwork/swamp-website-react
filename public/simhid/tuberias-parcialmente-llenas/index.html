@@ -1,0 +1,1370 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Tuberías parcialmente llenas · SIMHID · Smart Water Network UTPL</title>
+  <meta name="description" content="Simulador de tuberías parcialmente llenas: geometría, Manning, tensión tractiva, autolimpieza y verificación de diseño con INEN y EMAAP-Q." />
+  <link rel="icon" type="image/svg+xml" href="../assets/favicon.svg" />
+  <link rel="stylesheet" href="../assets/simhid.css?v=1.0.0" />
+  <style>
+    .main-grid { display: grid; grid-template-columns: 360px 1fr; gap: 20px; align-items: start; }
+    .visual-grid { display: grid; grid-template-columns: 1.05fr 0.95fr; gap: 20px; align-items: stretch; }
+    .main-grid > div, .visual-grid > * { min-width: 0; }
+    @media (max-width: 1080px) { .main-grid { grid-template-columns: 1fr; } }
+    @media (max-width: 1240px) { .visual-grid { grid-template-columns: 1fr; } }
+
+    .pipe-summary-strip {
+      display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px;
+      border-top: 1px solid var(--sw-line); padding-top: 12px; margin-top: 4px; text-align: center;
+    }
+    .pipe-summary-strip span { display: block; font-size: 12px; color: var(--sw-muted); }
+    .pipe-summary-strip strong { font-size: 15px; font-weight: 600; color: var(--sw-ink); font-variant-numeric: tabular-nums; }
+
+    .bottom-grid { grid-template-columns: minmax(0, 0.78fr) minmax(0, 1.22fr); }
+    .bottom-grid th, .bottom-grid td { padding: 6px 8px; }
+    @media (max-width: 1240px) { .bottom-grid { grid-template-columns: 1fr; } }
+    .svg-box {
+      border: 1px solid var(--sw-line); border-radius: var(--radius-sm); padding: 10px;
+      display: flex; flex-direction: column; align-items: center; justify-content: center;
+    }
+    .kpi-key .kpi-title span:first-child { flex: 1; }
+    .sys-grid { display: block; }
+    .calc-box { margin-top: 10px; padding: 12px; background: var(--sw-bg); border: 1px solid var(--sw-line); border-radius: var(--radius-sm); }
+    .calc-box .control-group { margin-bottom: 12px; }
+    .calc-out { font-size: 13px; padding: 8px 10px; background: #fff; border: 1px solid var(--sw-line); border-radius: 8px; }
+    .check-inline { display: flex; align-items: flex-start; gap: 8px; font-size: 13px; color: var(--sw-text); cursor: pointer; }
+    .check-inline input { width: 16px; height: 16px; margin-top: 2px; accent-color: var(--sw-dark); }
+    .btn-preset:disabled { opacity: .45; cursor: not-allowed; }
+    .verif td, .verif th { text-align: left; }
+    .verif td small { display: block; color: var(--sw-muted); }
+    .auto-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
+    @media (max-width: 640px) { .auto-grid { grid-template-columns: 1fr; } }
+    #verifBody td:nth-child(2) { white-space: nowrap; }
+  </style>
+</head>
+<body>
+  <nav class="sh-topbar" aria-label="Navegación SIMHID">
+    <div class="sh-topbar-in">
+      <a class="sh-brand" href="/" title="Smart Water Network — UTPL"><img src="../assets/swam-logo-full.png" alt="UTPL Smart Water Network" /></a>
+      <a class="sh-back" href="/#simhid">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 12H5M12 19l-7-7 7-7"/></svg>
+        Volver a SIMHID
+      </a>
+    </div>
+  </nav>
+
+  <main class="container">
+    <header class="sh-head">
+      <div>
+        <div class="sh-rule"></div>
+        <p class="sh-eyebrow">SIMHID · Tuberías</p>
+        <h1>Tuberías parcialmente llenas</h1>
+        <p class="sh-lead">Geometría hidráulica de la sección circular (<i>A</i>, <i>P</i>, <i>R</i>, <i>T</i>, <i>θ</i>), caudal y velocidad por Manning, tensión tractiva media y verificación de diseño para cualquier relación de llenado <i>y</i>/<i>D</i>.</p>
+      </div>
+      <div class="sh-actions">
+        <button type="button" class="btn btn-outline" onclick="resetAll()">Reiniciar</button>
+        <button type="button" class="btn btn-outline" data-export onclick="exportPNG()"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><path d="M21 15l-5-5L5 21"/></svg>Exportar PNG</button>
+        <button type="button" class="btn btn-outline" data-export onclick="exportCSV()"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 10h18M3 15h18M9 4v16"/></svg>Exportar CSV</button>
+      </div>
+    </header>
+
+    <details class="card howto" id="howto" open>
+      <summary>Cómo usar esta herramienta</summary>
+      <div class="howto-body">
+        <div>
+          <h3>Qué calcula</h3>
+          <p>Las propiedades hidráulicas de un tubo circular que trabaja a superficie libre, y si el tramo cumple los criterios de velocidad, autolimpieza y llenado de la norma elegida.</p>
+          <div class="eq"><i>V</i> = (1/<i>n</i>) <i>R</i><sup>2/3</sup> <i>S</i><sub>0</sub><sup>1/2</sup>, &nbsp; <i>Q</i> = <i>A V</i>, &nbsp; <i>τ</i> = <i>γ R S</i><sub>0</sub></div>
+          <h3>Antes de calcular, prediga</h3>
+          <p>¿Por qué el caudal máximo no ocurre a tubo lleno?</p>
+        </div>
+        <div>
+          <h3>Pasos</h3>
+          <ol>
+            <li>Elija la tubería: carga el diámetro interno, el espesor y el material.</li>
+            <li>Ingrese la pendiente y revise la rugosidad <i>n</i> del material.</li>
+            <li>Dé el tirante o, si lo que conoce es el caudal de diseño, elija «Caudal <i>Q</i>» y la herramienta calcula el tirante.</li>
+            <li>Elija la norma y el tipo de sistema.</li>
+            <li>Escriba el caudal de autolimpieza <i>Q</i><sub>LO</sub> o calcúlelo paso a paso.</li>
+            <li>Lea la verificación de diseño y las curvas.</li>
+          </ol>
+        </div>
+        <div>
+          <h3>Cómo leer el resultado</h3>
+          <p>El dibujo y las tarjetas corresponden al llenado de diseño. La autolimpieza se comprueba con otro llenado, el que produce <i>Q</i><sub>LO</sub>. El subíndice <sub>0</sub> indica sección llena (<i>A</i><sub>0</sub>, <i>V</i><sub>0</sub>, <i>Q</i><sub>0</sub>); la excepción es <i>S</i><sub>0</sub>, que es la pendiente de fondo.</p>
+        </div>
+        <div>
+          <h3>Cuándo no se aplica</h3>
+          <p>Tubos a presión, remansos, resaltos o cambios bruscos de pendiente. Cerca del tubo lleno (<i>y</i>/<i>D</i> &gt; 0.94) la superficie libre es inestable.</p>
+          <p style="margin-top:6px"><b>Nivel:</b> grado y postgrado. <b>Conocimientos previos:</b> flujo uniforme, ecuación de Manning, número de Froude.</p>
+        </div>
+      </div>
+    </details>
+
+    <div class="main-grid">
+      <!-- PANEL DE CONTROLES -->
+      <div id="inputs">
+        <div class="card">
+          <div class="card-title"><h2>Geometría de la tubería</h2></div>
+
+          <div class="control-group">
+            <label class="control-label" for="pipeSelect" data-help="pipe"><span>Tubería</span><span class="sub">diámetro interno</span></label>
+            <select id="pipeSelect" onchange="onPipe()"></select>
+          </div>
+
+          <div class="control-group">
+            <label class="control-label" for="diNum" data-help="D"><span>Diámetro interno (<i>D</i>)</span><span class="sub">mm</span></label>
+            <div class="input-row">
+              <input type="range" id="diRange" min="50" max="4000" step="5" value="400" />
+              <input type="number" id="diNum" min="50" max="4000" step="1" value="400" data-name="Diámetro interno" data-unit="mm" data-fix="Elija una tubería de la lista o corrija el dato." />
+            </div>
+          </div>
+
+          <div class="control-group">
+            <label class="control-label" for="wallNum" data-help="e"><span>Espesor de pared (<i>e</i>)</span><span class="sub">mm</span></label>
+            <div class="input-row">
+              <input type="range" id="wallRange" min="1" max="400" step="0.1" value="12.3" />
+              <input type="number" id="wallNum" min="1" max="400" step="0.1" value="12.3" data-name="Espesor de pared" data-unit="mm" />
+            </div>
+          </div>
+
+          <div class="pipe-summary-strip">
+            <div><span><i>D</i> (interno)</span><strong id="sumDi">—</strong></div>
+            <div><span>Espesor <i>e</i></span><strong id="sumWall">—</strong></div>
+            <div><span><i>D<sub>e</sub></i> = <i>D</i> + 2<i>e</i></span><strong id="sumDe">—</strong></div>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-title">
+            <h2>Tirante y caudal</h2>
+            <span class="badge" id="regimeBadge">—</span>
+          </div>
+
+          <div class="control-group">
+            <label class="control-label" for="knownSelect" data-help="known"><span>Dato conocido</span></label>
+            <select id="knownSelect" onchange="onKnown()">
+              <option value="y" selected>Tirante o relación y/D</option>
+              <option value="Q">Caudal Q (calcula el tirante)</option>
+            </select>
+          </div>
+
+          <div class="control-group" id="groupQ" hidden>
+            <label class="control-label" for="qNum" data-help="Q"><span>Caudal de diseño (<i>Q</i>)</span><span class="sub">L/s</span></label>
+            <input type="number" id="qNum" min="0.01" max="100000" step="1" value="100" data-name="Caudal de diseño" data-unit="L/s" oninput="calculate()" />
+            <p class="list-note" id="qNote" role="status"></p>
+          </div>
+
+          <div class="control-group">
+            <label class="control-label" for="ratioNum" data-help="r"><span>Relación de llenado (<i>y</i>/<i>D</i>)</span><span class="sub" id="fillPctLabel">45.0 %</span></label>
+            <div class="input-row">
+              <input type="range" id="ratioRange" min="0.005" max="1.00" step="0.005" value="0.45" aria-label="Relación de llenado (deslizador)" />
+              <input type="number" id="ratioNum" min="0.005" max="1.00" step="0.005" value="0.450" data-name="Relación de llenado y/D" />
+            </div>
+          </div>
+
+          <div class="control-group">
+            <label class="control-label" for="yNum" data-help="y"><span>Tirante (<i>y</i>)</span><span class="sub">mm</span></label>
+            <div class="input-row">
+              <input type="range" id="yRange" min="2" max="400" step="1" value="180" aria-label="Tirante (deslizador)" />
+              <input type="number" id="yNum" min="2" max="400" step="0.5" value="180.0" data-name="Tirante" data-unit="mm" data-fix="El tirante no puede superar el diámetro interno." />
+            </div>
+            <div class="preset-bar" id="fillPresets">
+              <button type="button" class="btn-preset" onclick="setRatio(0.25)">25 % (<i>y</i> &lt; <i>r</i>)</button>
+              <button type="button" class="btn-preset" onclick="setRatio(0.50)">50 %: media sección (<i>R</i> = <i>R</i><sub>0</sub>)</button>
+              <button type="button" class="btn-preset" onclick="setRatio(0.75)">75 % (<i>y</i> &gt; <i>r</i>)</button>
+              <button type="button" class="btn-preset" onclick="setRatio(0.813)">81.3 %: <i>V</i> máx y <i>R</i> máx (<i>R</i> = 1.217 <i>R</i><sub>0</sub>)</button>
+              <button type="button" class="btn-preset" onclick="setRatio(0.938)">93.8 %: <i>Q</i> máx (1.076 <i>Q</i><sub>0</sub>)</button>
+              <button type="button" class="btn-preset" onclick="setRatio(1.00)">100 % (lleno)</button>
+            </div>
+            <p class="list-note">Con <i>D</i> fijo, <i>R</i> a media sección es <i>D</i>/4, igual que a tubo lleno. <i>y</i>/<i>D</i> = 0.50 solo es óptimo cuando el área es constante y <i>D</i> es libre.</p>
+          </div>
+
+          <div class="control-group">
+            <label class="control-label" for="matSelect" data-help="mat"><span>Material</span></label>
+            <select id="matSelect" onchange="onMaterial()"></select>
+          </div>
+          <div class="two-col">
+            <div class="control-group">
+              <label class="control-label" for="nInput" data-help="n"><span>Rugosidad de Manning (<i>n</i>)</span><span class="sub">s/m<sup>1/3</sup></span></label>
+              <input type="number" id="nInput" min="0.007" max="0.050" step="0.001" value="0.011" data-hi="0.050" data-name="Rugosidad de Manning" data-unit="s/m^(1/3)" data-fix="Elija un material de la lista o corrija el dato." oninput="onN()" />
+            </div>
+            <div class="control-group">
+              <label class="control-label" for="sInput" data-help="S"><span>Pendiente de fondo (<i>S</i><sub>0</sub>)</span><span class="sub">m/m</span></label>
+              <input type="number" id="sInput" min="0.0001" max="0.2" step="0.0005" value="0.0050" data-name="Pendiente de fondo" data-unit="m/m" oninput="calculate()" />
+            </div>
+            <div class="control-group">
+              <label class="control-label" for="tempSelect" data-help="temp"><span>Temperatura del agua</span></label>
+              <select id="tempSelect" onchange="onTemp()"></select>
+            </div>
+            <div class="control-group">
+              <label class="control-label" for="gammaInput" data-help="gamma"><span>Peso específico (<i>γ</i>)</span><span class="sub">N/m³</span></label>
+              <input type="number" id="gammaInput" min="9500" max="10500" step="10" value="9810" data-lo="9500" data-hi="10500" data-name="Peso específico" data-unit="N/m³" oninput="calculate()" />
+            </div>
+          </div>
+          <label class="check-inline"><input type="checkbox" id="chkCamp" onchange="calculate()" /><span>Postgrado: <i>n</i> variable con el llenado (curva de Camp). Desactivado, <i>n</i> es constante.</span></label>
+        </div>
+
+        <div class="card">
+          <div class="card-title"><h2>Norma y autolimpieza</h2></div>
+          <div class="sys-grid">
+            <div class="control-group">
+              <label class="control-label" for="sysSelect" data-help="sys"><span>Sistema</span></label>
+              <select id="sysSelect" onchange="calculate()"><option value="san" selected>Sanitario</option><option value="plu">Pluvial</option></select>
+            </div>
+            <div class="control-group">
+              <label class="control-label" for="normSelect" data-help="norm"><span>Norma</span></label>
+              <select id="normSelect" onchange="calculate()"><option value="inen" selected>CPE INEN 5 P. 9-1 (1992)</option><option value="emaap">EMAAP-Q (2009)</option></select>
+            </div>
+          </div>
+          <div class="control-group">
+            <label class="control-label" for="maxFill" data-help="maxfill"><span>Llenado máximo admisible (<i>y</i>/<i>D</i>)</span></label>
+            <select id="maxFill" onchange="calculate()">
+              <option value="0.70">0.70</option><option value="0.75">0.75</option><option value="0.80" selected>0.80</option><option value="0.85">0.85</option><option value="0.94">0.94 (EMAAP-Q, a 30 años)</option>
+            </select>
+          </div>
+          <div id="groupLO">
+            <div class="control-group" id="loModeGroup">
+              <label class="control-label" for="loMode" data-help="lo"><span>Caudal mínimo de autolimpieza (<i>Q</i><sub>LO</sub>)</span></label>
+              <select id="loMode" onchange="calculate()"><option value="known" selected>Conozco este caudal</option><option value="calc">Calcularlo paso a paso</option></select>
+            </div>
+            <div class="control-group" id="loKnown">
+              <label class="control-label" for="loNum"><span id="loLabel"><i>Q</i><sub>LO</sub></span><span class="sub">L/s</span></label>
+              <input type="number" id="loNum" min="0.01" max="100000" step="0.1" value="3.0" data-name="Caudal mínimo de verificación" data-unit="L/s" oninput="calculate()" />
+              <p class="list-note"><b>Valor de ejemplo:</b> cámbielo por el de su proyecto. La norma no lo fija.</p>
+            </div>
+            <div class="calc-box" id="loCalc" hidden>
+              <div class="control-group">
+                <label class="control-label" for="popNum" data-help="pop"><span>1. Población inicial (<i>P</i>)</span><span class="sub">hab</span></label>
+                <input type="number" id="popNum" min="1" max="5000000" step="10" value="1450" data-name="Población inicial" data-unit="habitantes" oninput="calculate()" />
+              </div>
+              <div class="control-group">
+                <label class="control-label" for="dotNum" data-help="dot"><span>2. Dotación neta (<i>d</i>)</span><span class="sub">L/hab·día</span></label>
+                <input type="number" id="dotNum" min="50" max="500" step="5" value="200" data-name="Dotación neta" data-unit="L/hab·día" oninput="calculate()" />
+              </div>
+              <div class="control-group">
+                <label class="control-label" for="retNum" data-help="ret"><span>3. Coeficiente de retorno</span></label>
+                <div class="input-row"><input type="range" id="retRange" min="0.70" max="0.85" step="0.01" value="0.80" /><input type="number" id="retNum" min="0.70" max="0.85" step="0.01" value="0.80" data-lo="0.70" data-name="Coeficiente de retorno" /></div>
+              </div>
+              <div class="calc-out" id="qmdOut"></div>
+              <div class="control-group" style="margin-top:12px">
+                <label class="control-label" for="k2Num" data-help="k2"><span>5. Coeficiente máximo horario (<i>K</i><sub>2</sub>)</span></label>
+                <div class="input-row"><input type="range" id="k2Range" min="1.3" max="1.9" step="0.05" value="1.6" /><input type="number" id="k2Num" min="1.3" max="1.9" step="0.05" value="1.60" data-name="Coeficiente máximo horario K₂" /></div>
+              </div>
+              <div class="control-group">
+                <label class="control-label" for="b1Num" data-help="b1"><span>6. Coeficiente mínimo diario (<i>β</i><sub>1</sub>)</span></label>
+                <div class="input-row"><input type="range" id="b1Range" min="0.6" max="0.8" step="0.01" value="0.7" /><input type="number" id="b1Num" min="0.6" max="0.8" step="0.01" value="0.70" data-name="Coeficiente mínimo diario β₁" /></div>
+              </div>
+              <div class="calc-out" id="qloOut"></div>
+              <p class="list-note">La población y la dotación son valores de ejemplo. No se suman la infiltración ni las descargas concentradas (EMAAP-Q, 4.2.6 c).</p>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- PANEL DE VISUALIZACIÓN Y CÁLCULOS -->
+      <div id="results" class="results-wrap">
+        <div id="noResult" class="no-result" role="status" hidden></div>
+        <div class="card">
+          <div class="card-title">
+            <h2>Sección y resultados</h2>
+            <span class="badge" id="thetaHeaderBadge">—</span>
+          </div>
+
+          <div class="visual-grid">
+            <div class="svg-box">
+              <svg id="pipeSvg" viewBox="0 0 520 460" width="100%" style="max-width: 520px; height: auto;" font-family="Inter, Segoe UI, Arial, sans-serif" role="img" aria-label="Esquema de la sección circular parcialmente llena">
+                <defs>
+                  <pattern id="wallHatch" width="8" height="8" patternTransform="rotate(45 0 0)" patternUnits="userSpaceOnUse">
+                    <line x1="0" y1="0" x2="0" y2="8" stroke="#9ca3af" stroke-width="1.2" />
+                  </pattern>
+                  <marker id="arrowBlue" viewBox="0 0 10 10" refX="5" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+                    <path d="M 0 1.5 L 10 5 L 0 8.5 z" fill="#374151" />
+                  </marker>
+                  <marker id="arrowGreen" viewBox="0 0 10 10" refX="5" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+                    <path d="M 0 1.5 L 10 5 L 0 8.5 z" fill="#374151" />
+                  </marker>
+                  <marker id="arrowSlate" viewBox="0 0 10 10" refX="5" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+                    <path d="M 0 1.5 L 10 5 L 0 8.5 z" fill="#374151" />
+                  </marker>
+                </defs>
+
+                <!-- Fondo limpio -->
+                <rect x="0" y="0" width="520" height="460" fill="#ffffff" />
+
+                <!-- Pared de la tubería (Corona circular De - Di) -->
+                <path id="pipeWallPath" fill="#e5e7eb" fill-rule="evenodd" stroke="#374151" stroke-width="1.6" />
+                <path id="pipeWallHatchPath" fill="url(#wallHatch)" fill-rule="evenodd" opacity="0.55" />
+
+                <!-- Interior vacío de la tubería -->
+                <circle id="innerEmptyCircle" cx="250" cy="225" r="145" fill="#ffffff" stroke="#6b7280" stroke-width="1" />
+
+                <!-- Área mojada (A) -->
+                <path id="waterAreaPath" fill="rgba(47, 111, 159, 0.2)" />
+
+                <!-- Sector angular del ángulo central θ (sutil) -->
+                <path id="thetaSectorPath" fill="rgba(55, 65, 81, 0.05)" stroke="#9ca3af" stroke-width="1" stroke-dasharray="4,3" />
+
+                <!-- Arco del ángulo central θ cerca del centro O -->
+                <path id="thetaArcPath" fill="none" stroke="#374151" stroke-width="1.8" />
+
+                <!-- Radios hacia los bordes de la lámina libre -->
+                <line id="radiusLeftLine" stroke="#6b7280" stroke-width="1.2" stroke-dasharray="5,3" />
+                <line id="radiusRightLine" stroke="#6b7280" stroke-width="1.2" stroke-dasharray="5,3" />
+
+                <!-- Perímetro mojado (P) resaltado en naranja -->
+                <path id="wettedPerimeterPath" fill="none" stroke="#d99a00" stroke-width="5" stroke-linecap="round" />
+
+                <!-- Espejo de agua (T) -->
+                <line id="waterSurfaceLine" stroke="#2f6f9f" stroke-width="2.4" />
+                <polygon id="waterTriangle" fill="#2f6f9f" />
+
+                <!-- Ejes de referencia del centro O -->
+                <line x1="242" y1="225" x2="258" y2="225" stroke="#111827" stroke-width="1.2" />
+                <line x1="250" y1="217" x2="250" y2="233" stroke="#111827" stroke-width="1.2" />
+                <circle cx="250" cy="225" r="3" fill="#111827" />
+                <text x="257" y="220" font-size="12" font-weight="600" fill="#111827">O</text>
+
+                <!-- Línea horizontal de mitad de tubería (y = r) -->
+                <line id="midLine" stroke="#9ca3af" stroke-width="1" stroke-dasharray="3,4" />
+                <text id="midText" font-size="10.5" fill="#6b7280" font-weight="500">y = r (θ = 180°)</text>
+
+                <!-- Cota Tirante y (izquierda) -->
+                <line id="dimYExtTop" stroke="#9ca3af" stroke-width="1" stroke-dasharray="3,2" />
+                <line id="dimYExtBot" stroke="#9ca3af" stroke-width="1" stroke-dasharray="3,2" />
+                <line id="dimYLine" stroke="#374151" stroke-width="1.2" marker-start="url(#arrowBlue)" marker-end="url(#arrowBlue)" />
+                <rect id="dimYBg" rx="3" fill="#ffffff" stroke="#d1d5db" stroke-width="1" />
+                <text id="dimYText" font-size="11.5" font-weight="600" fill="#111827" text-anchor="middle"></text>
+
+                <!-- Cota Diámetro Interno Di (derecha) -->
+                <line id="dimDiExtTop" stroke="#9ca3af" stroke-width="1" stroke-dasharray="3,2" />
+                <line id="dimDiExtBot" stroke="#9ca3af" stroke-width="1" stroke-dasharray="3,2" />
+                <line id="dimDiLine" stroke="#374151" stroke-width="1.2" marker-start="url(#arrowGreen)" marker-end="url(#arrowGreen)" />
+                <rect id="dimDiBg" rx="3" fill="#ffffff" stroke="#d1d5db" stroke-width="1" />
+                <text id="dimDiText" font-size="11.5" font-weight="600" fill="#111827" text-anchor="middle"></text>
+
+                <!-- Cota Diámetro Externo De (inferior) -->
+                <line id="dimDeExtLeft" stroke="#9ca3af" stroke-width="1" stroke-dasharray="3,2" />
+                <line id="dimDeExtRight" stroke="#9ca3af" stroke-width="1" stroke-dasharray="3,2" />
+                <line id="dimDeLine" stroke="#374151" stroke-width="1.2" marker-start="url(#arrowSlate)" marker-end="url(#arrowSlate)" />
+                <rect id="dimDeBg" rx="3" fill="#ffffff" stroke="#d1d5db" stroke-width="1" />
+                <text id="dimDeText" font-size="11" font-weight="600" fill="#111827" text-anchor="middle"></text>
+
+                <!-- Etiqueta Espejo de agua T -->
+                <rect id="labelTBg" rx="3" fill="#ffffff" stroke="#2f6f9f" stroke-width="1" />
+                <text id="labelTText" font-size="11" font-weight="600" fill="#24577d" text-anchor="middle"></text>
+
+                <!-- Etiqueta Ángulo θ -->
+                <rect id="labelThetaBg" rx="3" fill="#ffffff" stroke="#9ca3af" stroke-width="1" />
+                <text id="labelThetaText" font-size="11.5" font-weight="600" fill="#111827" text-anchor="middle"></text>
+
+                <!-- Etiqueta Espesor e -->
+                <text id="labelWallText" font-size="11" font-weight="500" fill="#6b7280" text-anchor="middle"></text>
+              </svg>
+
+              <div class="legend-bar">
+                <span class="legend-item"><span class="swatch" style="background: rgba(47,111,159,0.25); border: 1px solid #2f6f9f;"></span><span>Área hidráulica <i>A</i></span></span>
+                <span class="legend-item"><span class="swatch line" style="background: #d99a00;"></span><span>Perímetro mojado <i>P</i></span></span>
+                <span class="legend-item"><span class="swatch line" style="background: #2f6f9f;"></span><span>Espejo de agua <i>T</i></span></span>
+                <span class="legend-item"><span class="swatch line" style="background: #374151;"></span><span>Ángulo central <i>θ</i></span></span>
+                <span class="legend-item"><span class="swatch" style="background: #e5e7eb; border: 1px solid #374151;"></span><span>Pared <i>e</i></span></span>
+              </div>
+            </div>
+
+            <div>
+              <div class="kpi-grid">
+                <div class="kpi-card">
+                  <div class="kpi-title"><span>Área hidráulica <i>A</i></span><span>m²</span></div>
+                  <div class="kpi-value" id="valA"></div><div class="kpi-sub" id="subA"></div>
+                </div>
+                <div class="kpi-card">
+                  <div class="kpi-title"><span>Perímetro mojado <i>P</i></span><span>m</span></div>
+                  <div class="kpi-value" id="valP"></div><div class="kpi-sub" id="subP"></div>
+                </div>
+                <div class="kpi-card">
+                  <div class="kpi-title"><span>Radio hidráulico <i>R</i></span><span>m</span></div>
+                  <div class="kpi-value" id="valR"></div><div class="kpi-sub" id="subR"></div>
+                </div>
+                <div class="kpi-card">
+                  <div class="kpi-title"><span>Ángulo central <i>θ</i></span><span>° / rad</span></div>
+                  <div class="kpi-value" id="valTheta"></div><div class="kpi-sub" id="subTheta"></div>
+                </div>
+                <div class="kpi-card">
+                  <div class="kpi-title"><span>Velocidad media <i>V</i></span><span>m/s</span></div>
+                  <div class="kpi-value" id="valV"></div><div class="kpi-sub" id="subV"></div>
+                </div>
+                <div class="kpi-card">
+                  <div class="kpi-title"><span>Caudal <i>Q</i></span><span>L/s</span></div>
+                  <div class="kpi-value" id="valQ"></div><div class="kpi-sub" id="subQ"></div>
+                </div>
+                <div class="kpi-card kpi-key" style="grid-column: 1 / -1;">
+                  <div class="kpi-title"><span>Tensión tractiva media <i>τ</i> = <i>γ</i> · <i>R</i> · <i>S</i><sub>0</sub>, con el llenado dibujado</span><span>Pa</span></div>
+                  <div class="kpi-value" id="valTau"></div><div class="kpi-sub" id="subTau"></div>
+                </div>
+              </div>
+
+              <div class="status" id="froudeBox" role="status">
+                <span class="dot" aria-hidden="true"></span>
+                <span class="status-text" id="froudeText"></span>
+              </div>
+              <div class="notices" id="notices" role="status" hidden><strong>Avisos</strong><ul></ul></div>
+
+              <div class="formulas-box">
+                <h3>Ecuaciones utilizadas</h3>
+                <div class="formula-grid">
+                  <div><i>θ</i> = 2 · arccos(1 − 2<i>y</i>/<i>D</i>)</div>
+                  <div><i>A</i> = (<i>D</i>² / 8) · (<i>θ</i> − sen <i>θ</i>)</div>
+                  <div><i>P</i> = (<i>D</i> / 2) · <i>θ</i></div>
+                  <div><i>R</i> = <i>A</i> / <i>P</i></div>
+                  <div><i>T</i> = <i>D</i> · sen(<i>θ</i> / 2)</div>
+                  <div><i>V</i> = (1 / <i>n</i>) · <i>R</i><sup>2/3</sup> · <i>S</i><sub>0</sub><sup>1/2</sup></div>
+                  <div><i>Q</i> = <i>A</i> · <i>V</i></div>
+                  <div><i>Fr</i> = <i>V</i> / √(<i>g A</i>/<i>T</i>)</div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- AUTOLIMPIEZA Y VERIFICACIÓN DE DISEÑO -->
+        <div class="card">
+          <div class="card-title">
+            <h2 id="autoTitle">Autolimpieza con <i>Q</i><sub>LO</sub></h2>
+            <span class="card-hint" id="autoHint"></span>
+          </div>
+          <div id="autoBox">
+            <div class="auto-grid">
+              <div class="kpi-card"><div class="kpi-title"><span id="autoQl"><i>Q</i><sub>LO</sub></span><span>L/s</span></div><div class="kpi-value" id="autoQ"></div></div>
+              <div class="kpi-card"><div class="kpi-title"><span>Llenado que produce, <i>y</i>/<i>D</i></span><span id="autoYmm"></span></div><div class="kpi-value" id="autoR"></div></div>
+              <div class="kpi-card kpi-key"><div class="kpi-title"><span id="autoTl"><i>τ</i> con ese llenado</span><span id="autoTu">Pa</span></div><div class="kpi-value" id="autoT"></div></div>
+            </div>
+            <div class="status" id="tauBanner" role="status"><span class="dot" aria-hidden="true"></span><span class="status-text" id="tauBannerText"></span></div>
+          </div>
+          <p class="list-note" id="autoRef"></p>
+
+          <h3 style="font-size:14.5px;color:var(--sw-ink);margin:18px 0 8px">Verificación de diseño</h3>
+          <div class="table-wrap">
+            <table class="verif">
+              <thead><tr><th>Criterio</th><th>Valor</th><th>Límite</th><th>Norma</th><th>Resultado</th></tr></thead>
+              <tbody id="verifBody"></tbody>
+            </table>
+          </div>
+          <p class="list-note">El llenado dibujado debe corresponder al caudal de diseño. Si lo conoce, elija «Caudal <i>Q</i>» como dato.</p>
+        </div>
+
+        <!-- CURVAS RELATIVAS + TABLA COMPARATIVA -->
+        <div class="visual-grid bottom-grid" style="margin-top: 16px;">
+          <div class="card" style="margin-top: 0;">
+            <div class="card-title">
+              <h2>Curvas adimensionales</h2>
+              <span class="card-hint">Respecto a la sección llena</span>
+            </div>
+            <svg id="chartSvg" viewBox="0 0 480 275" width="100%" style="height: auto;" role="img" aria-label="Curvas adimensionales A, P, R, V y Q en función de y/D" font-family="Inter, Segoe UI, Arial, sans-serif">
+              <rect x="0" y="0" width="480" height="275" fill="#ffffff" />
+              <!-- Cuadrícula -->
+              <g id="chartGrid"></g>
+              <!-- Curvas -->
+              <path id="curveA" fill="none" stroke="#2f6f9f" stroke-width="2.2" />
+              <path id="curveP" fill="none" stroke="#d99a00" stroke-width="2.2" />
+              <path id="curveR" fill="none" stroke="#111827" stroke-width="2.4" />
+              <path id="curveV" fill="none" stroke="#3f8f6b" stroke-width="2.2" stroke-dasharray="5,3" />
+              <path id="curveQ" fill="none" stroke="#b5523b" stroke-width="2.6" />
+              <!-- Línea de estado actual -->
+              <line id="chartCurrentLine" stroke="#9ca3af" stroke-width="1.2" stroke-dasharray="4,3" />
+              <g id="chartDots"></g>
+            </svg>
+            <div class="legend-bar" style="margin-top: 6px;">
+              <span class="legend-item"><span class="swatch line" style="background:#2f6f9f;"></span><span><i>A</i>/<i>A</i><sub>0</sub></span></span>
+              <span class="legend-item"><span class="swatch line" style="background:#d99a00;"></span><span><i>P</i>/<i>P</i><sub>0</sub></span></span>
+              <span class="legend-item"><span class="swatch line" style="background:#111827;"></span><span><i>R</i>/<i>R</i><sub>0</sub> = <i>τ</i>/<i>τ</i><sub>0</sub></span></span>
+              <span class="legend-item"><span class="swatch line" style="background:repeating-linear-gradient(90deg,#3f8f6b 0 5px,transparent 5px 8px);"></span><span><i>V</i>/<i>V</i><sub>0</sub></span></span>
+              <span class="legend-item"><span class="swatch line" style="background:#b5523b;"></span><span><i>Q</i>/<i>Q</i><sub>0</sub></span></span>
+            </div>
+            <p class="list-note" id="curveNote"></p>
+          </div>
+
+          <div class="card" style="margin-top: 0;">
+            <div class="card-title">
+              <h2>Relaciones de llenado</h2>
+              <span class="card-hint">Pulse una fila para aplicarla</span>
+            </div>
+            <div class="table-wrap" style="max-height: 330px;" tabindex="0" role="group" aria-label="Tabla de relaciones de llenado">
+              <table class="is-clickable">
+                <thead>
+                  <tr>
+                    <th><i>y</i>/<i>D</i></th><th><i>θ</i> (°)</th><th><i>A</i> (m²)</th><th><i>P</i> (m)</th><th><i>R</i> (m)</th><th><i>V</i> (m/s)</th><th><i>Q</i> (L/s)</th><th><i>τ</i> (Pa)</th>
+                  </tr>
+                </thead>
+                <tbody id="refTableBody"></tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <section class="card doc-block" aria-labelledby="supTitle">
+      <div class="card-title"><h2 id="supTitle">Supuestos, alcance y bibliografía</h2></div>
+      <div class="doc-grid">
+        <div>
+          <h3>Supuestos</h3>
+          <ul>
+            <li>Flujo permanente y uniforme, con superficie libre.</li>
+            <li><i>n</i> constante con el llenado, salvo que se active la curva de Camp.</li>
+            <li>Agua sin aire incorporado.</li>
+          </ul>
+          <h3 style="margin-top:12px">Para interpretar</h3>
+          <ul>
+            <li><b>Grado:</b> ¿por qué un tramo que cumple a medio llenar puede no cumplir la autolimpieza?</li>
+            <li><b>Postgrado:</b> ¿cómo cambia el diseño si <i>n</i> varía con el llenado?</li>
+          </ul>
+        </div>
+        <div>
+          <h3>Qué es <i>Q</i><sub>LO</sub></h3>
+          <p>Es el caudal que debe arrastrar los sólidos cuando el sistema empieza a funcionar y todavía hay pocos usuarios: el caudal máximo horario del día de menor caudal del año inicial.</p>
+          <div class="eq"><i>Q</i><sub>LO</sub> = <i>K</i><sub>2</sub> · <i>β</i><sub>1</sub> · <i>Q</i><sub>mD0</sub></div>
+          <p>Si <i>τ</i> es menor que 1.0 Pa con este caudal, aumente la pendiente o revise el diámetro. Que el tubo cumpla a medio llenar no garantiza la autolimpieza.</p>
+        </div>
+        <div class="wide">
+          <h3>Sobre el valor de 1.5 Pa y la curva de Camp</h3>
+          <p>El valor de 1.5 Pa no figura en INEN ni en EMAAP-Q. Se conserva como recomendación cuando hay dudas sobre la calidad constructiva, según OPS/CEPIS (2005), que lo atribuye a Mara. Esa guía recomienda además no bajar de <i>n</i> = 0.013 en diseño. La curva de Camp se aproxima con los puntos <i>y</i>/<i>D</i> → <i>n</i>/<i>n</i><sub>0</sub>: 0.03 → 1.10; 0.10 → 1.22; 0.20 → 1.28; 0.30 → 1.29; 0.50 → 1.25; 1.00 → 1.00, leídos de la gráfica de Steel y McGhee (1979) por Bengtson. Es una aproximación docente.</p>
+        </div>
+        <div class="wide">
+          <h3>Referencias</h3>
+          <ul>
+            <li>INEN (1992). <i>CPE INEN 5 Parte 9-1</i>. Numerales 5.2.1.10 a 5.2.1.14 y tabla 1.</li>
+            <li>EMAAP-Q (2009). <i>Normas de diseño de sistemas de alcantarillado para la EMAAP-Q</i>. Numerales 4.2.5 a 4.2.15 y 5.3.14 a 5.3.18.</li>
+            <li>OPS/CEPIS (2005). <i>Guías para el diseño de tecnologías de alcantarillado</i>.</li>
+            <li>Chow, V. T. <i>Hidráulica de canales abiertos</i>.</li>
+            <li>Camp, T. R. (1946). Design of sewers to facilitate flow. <i>Sewage Works Journal</i>, 18.</li>
+            <li>Bengtson, H. H. <a href="https://www.cedengineering.com/userfiles/Partially%20Full%20Pipe%20Flow%20Calculations.pdf">The Manning equation for partially full pipe flow calculations</a>.</li>
+          </ul>
+        </div>
+      </div>
+    </section>
+
+    <footer class="sh-foot"></footer>
+  </main>
+  <script src="../assets/simhid.js?v=1.0.0"></script>
+  <script>
+    const { $, f, html, svg: rich, WATER } = SIMHID;
+    const TOOL = "Tuberías parcialmente llenas";
+    const RATIOS_TABLE = [0.10, 0.20, 0.25, 0.30, 0.40, 0.50, 0.60, 0.70, 0.75, 0.813, 0.90, 0.938, 1.00];
+
+    // Cada material se identifica por su clave, no por el valor de n
+    const MATERIALS = {
+      plastico: { t: "PVC, PEAD o PRFV", n: 0.011 },
+      hs: { t: "Hormigón simple", n: 0.013 },
+      ha: { t: "Hormigón armado", n: 0.013 },
+      acero: { t: "Acero corrugado", n: 0.022 },
+      otro: { t: "Otro valor", n: null }
+    };
+    const PIPES = {
+      p200: { t: "PVC, D = 200 mm (e = 6.2 mm)", D: 200, e: 6.2, m: "plastico" },
+      p300: { t: "PVC, D = 300 mm (e = 9.2 mm)", D: 300, e: 9.2, m: "plastico" },
+      p400: { t: "PVC, D = 400 mm (e = 12.3 mm)", D: 400, e: 12.3, m: "plastico" },
+      p600: { t: "PEAD, D = 600 mm (e = 18.4 mm)", D: 600, e: 18.4, m: "plastico" },
+      h1000: { t: "Hormigón armado, D = 1000 mm (e = 95 mm)", D: 1000, e: 95, m: "ha" }
+    };
+
+    const HELP = {
+      pipe: { n: "Tubería.", d: "Tuberías de ejemplo. Los diámetros son internos, que son los que usa el cálculo; el nominal comercial suele ser el externo. Elija «Otro valor» para escribir D y e." },
+      D: { n: "Diámetro interno (D).", d: "Diámetro libre del tubo.", u: "mm", r: "50 a 4000" },
+      e: { n: "Espesor de pared (e).", d: "Solo interviene en el diámetro externo y en el dibujo, no en el cálculo hidráulico.", u: "mm", r: "1 a 400" },
+      known: { n: "Dato conocido.", d: "Con el tirante se calcula el caudal. Con el caudal de diseño se calcula el tirante normal." },
+      Q: { n: "Caudal de diseño (Q).", d: "Caudal máximo que debe conducir el tramo.", u: "L/s", r: "0.01 a 100 000" },
+      r: { n: "Relación de llenado (y/D).", d: "Tirante dividido para el diámetro interno.", r: "0.005 a 1" },
+      y: { n: "Tirante (y).", d: "Altura del agua sobre el fondo interior del tubo.", u: "mm", r: "0.005 D a D" },
+      mat: { n: "Material.", d: "Carga la rugosidad n y determina la velocidad máxima admisible.", f: "INEN 5 Parte 9-1, tabla 1; EMAAP-Q, tabla 4.2.15.1 (hormigón premoldeado: 0.013 a 0.014). El valor del acero corrugado es orientativo." },
+      n: { n: "Rugosidad de Manning (n).", d: "Para escribir otro valor, elija «Otro valor» en el material. La guía OPS/CEPIS recomienda no bajar de 0.013 en diseño, por el envejecimiento y las uniones.", u: "s/m^{1/3}", r: "0.007 a 0.050" },
+      S: { n: "Pendiente de fondo (S_{0}).", d: "Desnivel dividido para la longitud. Por ejemplo, 0.005 es 5 m por cada 1000 m.", u: "m/m", r: "0.0001 a 0.2" },
+      temp: { n: "Temperatura del agua.", d: "Carga el peso específico γ." },
+      gamma: { n: "Peso específico (γ).", d: "Interviene en la tensión tractiva.", u: "N/m³", r: "9500 a 10 500" },
+      sys: { n: "Sistema.", d: "Los límites de velocidad cambian entre alcantarillado sanitario y pluvial." },
+      norm: { n: "Norma.", d: "CPE INEN 5 Parte 9-1 es de alcance nacional. EMAAP-Q es la norma de Quito." },
+      maxfill: { n: "Llenado máximo admisible.", d: "Para el caudal de diseño, EMAAP-Q pide entre 0.70 y 0.85 (4.2.12 y 5.3.18); además, 0.80 a 15 años y 0.94 a 30 años (4.2.15 b). INEN no da un valor: exige que el tubo nunca funcione lleno (5.2.1.10 c)." },
+      lo: { n: "Caudal mínimo de autolimpieza (Q_{LO}).", d: "Caudal máximo horario del día de menor caudal del año inicial. Con él se verifica τ.", u: "L/s", f: "EMAAP-Q, 4.2.6 c y 4.2.8 b." },
+      pop: { n: "Población inicial.", d: "Habitantes que descargan al tramo en el año inicial: viviendas × habitantes por vivienda.", r: "1 a 5 000 000" },
+      dot: { n: "Dotación neta.", d: "Consumo de agua por persona, según la norma local de agua potable o mediciones.", u: "L/hab·día", r: "50 a 500" },
+      ret: { n: "Coeficiente de retorno.", d: "Parte del agua consumida que llega al alcantarillado: 0.70–0.80 en sistemas de complejidad baja y media; 0.80–0.85 en media alta y alta.", r: "0.70 a 0.85", f: "EMAAP-Q, tabla 4.2.3.1." },
+      k2: { n: "Coeficiente máximo horario (K_{2}).", d: "Disminuye al aumentar la población.", r: "1.3 a 1.9", f: "EMAAP-Q, tabla 4.2.5.1." },
+      b1: { n: "Coeficiente mínimo diario (β_{1}).", d: "Aumenta con la población.", r: "0.6 a 0.8", f: "EMAAP-Q, tabla 4.2.5.1." }
+    };
+
+    /* ---------- Hidráulica ---------- */
+    const CAMP = [[0, 1], [0.03, 1.1], [0.1, 1.22], [0.2, 1.28], [0.3, 1.29], [0.5, 1.25], [1, 1]];
+    function campFactor(r) {
+      let i = 0;
+      while (i < CAMP.length - 2 && r > CAMP[i + 1][0]) i++;
+      const [a, fa] = CAMP[i], [b, fb] = CAMP[i + 1];
+      return fa + ((fb - fa) * (r - a)) / (b - a);
+    }
+
+    // p = { D (m), n, S0, gamma, camp }
+    function hyd(p, ratio) {
+      const theta = 2 * Math.acos(Math.max(-1, Math.min(1, 1 - 2 * ratio)));
+      const A = ((p.D * p.D) / 8) * (theta - Math.sin(theta));
+      const P = (p.D / 2) * theta;
+      const R = A / P;
+      const T = p.D * Math.sin(theta / 2);
+      const n = p.camp ? p.n * campFactor(ratio) : p.n;
+      const V = (1 / n) * Math.pow(R, 2 / 3) * Math.sqrt(p.S0);
+      const Fr = ratio < 0.9995 ? V / Math.sqrt((9.81 * A) / T) : NaN;
+      return { ratio, y: ratio * p.D, r: p.D / 2, theta, thetaDeg: (theta * 180) / Math.PI, A, P, R, T, n, V, Q: A * V, tau: p.gamma * R * p.S0, Fr };
+    }
+
+    // Llenado que da el máximo de una magnitud (búsqueda de sección áurea en 0.6–1)
+    function peak(p, key) {
+      let a = 0.6, b = 1;
+      const k = (Math.sqrt(5) - 1) / 2;
+      for (let i = 0; i < 80; i++) {
+        const c = b - k * (b - a), d = a + k * (b - a);
+        if (hyd(p, c)[key] > hyd(p, d)[key]) b = d; else a = c;
+      }
+      return (a + b) / 2;
+    }
+
+    // Tirante normal para un caudal: una, dos o ninguna solución
+    function solveFill(p, Q) {
+      const Q0 = hyd(p, 1).Q, rp = peak(p, "Q"), Qmax = hyd(p, rp).Q;
+      if (Q > Qmax) return { none: true, Q0, Qmax };
+      const r = SIMHID.bisect((x) => hyd(p, x).Q, Q, 1e-6, rp);
+      if (Math.abs(hyd(p, r).Q - Q) / Q > 1e-3) return { none: true, Q0, Qmax };
+      const out = { r, Q0, Qmax };
+      if (Q > Q0) out.r2 = SIMHID.bisect((x) => -hyd(p, x).Q, -Q, rp, 1);
+      return out;
+    }
+
+    /* ---------- Entradas ---------- */
+    let ratio = 0.45; // valor exacto; las casillas muestran un redondeo
+
+    function fillLists() {
+      $("pipeSelect").innerHTML = Object.entries(PIPES).map(([k, p]) => `<option value="${k}"${k === "p400" ? " selected" : ""}>${p.t}</option>`).join("") + '<option value="otro">Otro valor</option>';
+      $("matSelect").innerHTML = Object.entries(MATERIALS).map(([k, m]) => `<option value="${k}"${k === "plastico" ? " selected" : ""}>${m.t}${m.n ? ` (n = ${m.n.toFixed(3)})` : ""}</option>`).join("");
+      $("tempSelect").innerHTML = '<option value="conv" selected>Convencional</option>' + ["10", "15", "20", "25"].map((k) => `<option value="${k}">${WATER[k].t}</option>`).join("") + '<option value="otro">Otro valor</option>';
+    }
+    function onPipe() {
+      const p = PIPES[$("pipeSelect").value];
+      if (p) {
+        $("diNum").value = $("diRange").value = p.D;
+        $("wallNum").value = $("wallRange").value = p.e;
+        $("matSelect").value = p.m;
+        onMaterial(true);
+        showFill();
+      }
+      calculate();
+    }
+    function onDims() {
+      const D = parseFloat($("diNum").value), e = parseFloat($("wallNum").value);
+      const k = Object.keys(PIPES).find((x) => PIPES[x].D === D && PIPES[x].e === e);
+      $("pipeSelect").value = k || "otro";
+      showFill();
+      calculate();
+    }
+    function onMaterial(silent) {
+      const m = MATERIALS[$("matSelect").value];
+      if (m.n) $("nInput").value = m.n.toFixed(3);
+      SIMHID.lock("nInput", !!m.n);
+      if (!silent) calculate();
+    }
+    function onN() { // si n no coincide con el material, el material pasa a «Otro valor»
+      const m = MATERIALS[$("matSelect").value];
+      if (m.n !== null && m.n !== parseFloat($("nInput").value)) $("matSelect").value = "otro";
+      calculate();
+    }
+    function onTemp(silent) {
+      const w = WATER[$("tempSelect").value];
+      if (w) $("gammaInput").value = w.g;
+      SIMHID.lock("gammaInput", !!w);
+      if (!silent) calculate();
+    }
+    function onKnown(silent) {
+      const byQ = $("knownSelect").value === "Q";
+      $("groupQ").hidden = !byQ;
+      ["ratioNum", "yNum"].forEach((id) => { $(id).readOnly = byQ; $(id).classList.toggle("computed-field", byQ); });
+      ["ratioRange", "yRange"].forEach((id) => { $(id).disabled = byQ; });
+      document.querySelectorAll("#fillPresets button").forEach((b) => { b.disabled = byQ; });
+      if (!silent) calculate();
+    }
+
+    // Muestra el llenado en las cuatro casillas, salvo en la que se está escribiendo
+    function showFill(except) {
+      const D = parseFloat($("diNum").value);
+      const okD = D >= 50 && D <= 4000;
+      const put = (id, v) => { if (id !== except) $(id).value = v; };
+      put("ratioRange", ratio);
+      put("ratioNum", ratio.toFixed(3));
+      if (!okD) return;
+      const yn = $("yNum");
+      yn.min = +(0.005 * D).toFixed(2); yn.max = D;
+      $("yRange").min = yn.min; $("yRange").max = D;
+      $("yNum-rng").textContent = `Rango: ${SIMHID.trim(+yn.min)} a ${SIMHID.trim(D)}`;
+      put("yRange", ratio * D);
+      put("yNum", (ratio * D).toFixed(1));
+    }
+    function setRatio(r) {
+      if ($("knownSelect").value === "Q") { $("knownSelect").value = "y"; onKnown(true); }
+      ratio = r;
+      showFill();
+      calculate();
+    }
+    function bindFill() {
+      // Mientras se escribe solo se actualizan los resultados. El formato se aplica al salir o con Enter.
+      const typed = (id, toRatio) => {
+        $(id).addEventListener("input", () => {
+          const r = toRatio(parseFloat($(id).value));
+          if (r >= 0.00499 && r <= 1.0000001) { ratio = Math.min(1, r); showFill(id); }
+          calculate(id);
+        });
+        $(id).addEventListener("change", () => { if (!SIMHID.check(id).err) showFill(); });
+      };
+      const D = () => parseFloat($("diNum").value);
+      typed("ratioNum", (v) => v);
+      typed("yNum", (v) => v / D());
+      $("ratioRange").addEventListener("input", () => setRatio(+$("ratioRange").value));
+      $("yRange").addEventListener("input", () => setRatio(Math.min(1, +$("yRange").value / D())));
+    }
+    function resetAll() {
+      SIMHID.resetFields($("inputs"));
+      ratio = 0.45;
+      onMaterial(true); onTemp(true); onKnown(true);
+      showFill();
+      calculate();
+    }
+
+    /* ---------- Cálculo general ---------- */
+    let S = null;
+
+    function calculate(typing) {
+      const byQ = $("knownSelect").value === "Q";
+      const sys = $("sysSelect").value, norm = $("normSelect").value;
+      const calcLO = sys === "san" && $("loMode").value === "calc";
+      const useLO = sys === "san" || norm === "emaap";
+      $("groupLO").hidden = !useLO;
+      $("loModeGroup").hidden = sys !== "san";
+      $("loKnown").hidden = calcLO;
+      $("loCalc").hidden = !calcLO;
+      $("loLabel").innerHTML = sys === "san" ? "<i>Q</i><sub>LO</sub>" : "Caudal mínimo (gasto mínimo)";
+
+      const ids = ["diNum", "wallNum", "nInput", "sInput", "gammaInput"];
+      if (byQ) { ids.push("qNum"); SIMHID.clearMsg(["ratioNum", "yNum"]); }
+      else ids.push("ratioNum", "yNum");
+      if (useLO) ids.push(...(calcLO ? ["popNum", "dotNum", "retNum", "k2Num", "b1Num"] : ["loNum"]));
+      const { v, errors } = SIMHID.read(ids);
+
+      const p = { D: v.diNum / 1000, n: v.nInput, S0: v.sInput, gamma: v.gammaInput, camp: $("chkCamp").checked };
+      let sol = null, qnote = "";
+      if (!errors.length && byQ) {
+        sol = solveFill(p, v.qNum / 1000);
+        if (sol.none) {
+          errors.push(`Sin solución con superficie libre: Q = ${f(v.qNum, 1)} L/s supera la capacidad máxima del tubo, ${f(sol.Qmax * 1000, 1)} L/s. Aumente D o S_{0}.`);
+        } else {
+          ratio = sol.r;
+          showFill();
+          qnote = sol.r2
+            ? `Q está entre Q_{0} = ${f(sol.Q0 * 1000, 1)} y Q máx = ${f(sol.Qmax * 1000, 1)} L/s: hay dos tirantes posibles, y/D = ${f(sol.r, 3)} y ${f(sol.r2, 3)}. Se usa el menor. Es una zona inestable, no recomendable para diseño.`
+            : `Tirante normal: y/D = ${f(sol.r, 3)}. Capacidad a tubo lleno: Q_{0} = ${f(sol.Q0 * 1000, 1)} L/s.`;
+        }
+      }
+      $("qNote").innerHTML = html(qnote);
+
+      let qlo = null;
+      if (useLO && !errors.length) {
+        if (calcLO) {
+          const qmd = (v.popNum * v.dotNum * v.retNum) / 86400;
+          qlo = v.k2Num * v.b1Num * qmd;
+          $("qmdOut").innerHTML = html(`4. Caudal medio diario: Q_{mD0} = P · d · R / 86 400 = ${f(qmd, 2)} L/s (R: coeficiente de retorno)`);
+          $("qloOut").innerHTML = html(`7. Q_{LO} = K_{2} · β_{1} · Q_{mD0} = ${f(qlo, 2)} L/s`);
+        } else qlo = v.loNum;
+      }
+      if (errors.length) { S = null; $("regimeBadge").textContent = "—"; SIMHID.block(errors); return; }
+      SIMHID.block(null);
+
+      const cur = hyd(p, ratio), full = hyd(p, 1);
+      S = { v, p, cur, full, sol, byQ, sys, norm, qlo, calcLO, mat: $("matSelect").value };
+      const D = v.diNum, e = v.wallNum;
+      $("sumDi").textContent = `${f(D, 0)} mm`;
+      $("sumWall").textContent = `${f(e, 1)} mm`;
+      $("sumDe").textContent = `${f(D + 2 * e, 1)} mm`;
+      $("fillPctLabel").textContent = `${f(ratio * 100, 1)} %`;
+
+      $("regimeBadge").textContent = Math.abs(ratio - 0.5) < 0.003 ? "y = r (θ = 180°): media sección" : ratio < 0.5 ? "y < r (θ < 180°)" : ratio < 0.9995 ? "y > r (θ > 180°)" : "Sección llena (θ = 360°)";
+      $("thetaHeaderBadge").textContent = `θ = ${f(cur.thetaDeg, 1)}° (${f(cur.theta, 3)} rad)`;
+
+      const pct = (k) => `${f((cur[k] / full[k]) * 100, 1)} %`;
+      const put = (id, t) => { $(id).innerHTML = html(t); };
+      put("valA", `${f(cur.A, 5)} m²`); put("subA", `A/A_{0} = ${pct("A")}`);
+      put("valP", `${f(cur.P, 4)} m`); put("subP", `P/P_{0} = ${pct("P")}`);
+      put("valR", `${f(cur.R, 4)} m`); put("subR", `R/R_{0} = ${pct("R")}`);
+      put("valTheta", `${f(cur.thetaDeg, 1)}°`); put("subTheta", `${f(cur.theta, 3)} rad | Espejo de agua T = ${f(cur.T * 1000, 1)} mm`);
+      put("valV", `${f(cur.V, 3)} m/s`); put("subV", `V/V_{0} = ${pct("V")}`);
+      put("valQ", `${f(cur.Q * 1000, 2)} L/s`); put("subQ", `${f(cur.Q, 5)} m³/s | Q/Q_{0} = ${pct("Q")}`);
+      put("valTau", `${f(cur.tau, 2)} Pa`); put("subTau", `τ/τ_{0} = ${pct("tau")} | τ_{0} = ${f(full.tau, 2)} Pa (sección llena). La autolimpieza se verifica aparte, con Q_{LO}.`);
+
+      const regime = cur.Fr < 0.95 ? "subcrítico" : cur.Fr <= 1.05 ? "cercano al crítico" : "supercrítico";
+      S.froude = ratio >= 0.9995 ? "No se define a sección llena" : ratio > 0.95 ? "No representativo: la superficie libre casi desaparece" : `${f(cur.Fr, 2)} (${regime})`;
+      $("froudeText").innerHTML = `<b>Número de Froude:</b> ${ratio > 0.95 ? "" : "Fr = "}${S.froude}`;
+      $("froudeBox").className = "status " + (ratio > 0.95 || regime === "cercano al crítico" ? "status-warn" : "status-ok");
+
+      const w = [];
+      if (regime === "cercano al crítico" && ratio <= 0.95) w.push("Flujo cercano al crítico: la superficie puede ondular y el tirante calculado es sensible a pequeños cambios.");
+      if (ratio > 0.938 && ratio < 0.9995) w.push("Por encima de y/D = 0.938 el caudal disminuye al subir el tirante: zona inestable.");
+      if (p.n < 0.013 && S.mat !== "otro") w.push("La norma permite n = 0.011 en plástico. La guía OPS/CEPIS recomienda no bajar de 0.013 en diseño, por el envejecimiento y las uniones.");
+      if (S.mat === "otro" && p.n >= 0.03) w.push(`n = ${f(p.n, 3)} es un valor posible, pero inusual en tuberías.`);
+      if (p.camp) w.push(`n variable (Camp): con este llenado n/n_{0} = ${f(cur.n / p.n, 3)}, es decir, n = ${f(cur.n, 4)}.`);
+      S.warn = w;
+      SIMHID.notices("notices", w);
+
+      verify();
+      drawPipeSVG(D, e, cur);
+      drawCurvesChart(p, ratio);
+      populateTable(p, ratio);
+      const rv = peak(p, "V"), rq = peak(p, "Q");
+      $("curveNote").innerHTML = html(`${p.camp ? "Con n variable" : "Con n constante"}: V máx = ${f(hyd(p, rv).V / full.V, 3)} V_{0} en y/D = ${f(rv, 3)}; Q máx = ${f(hyd(p, rq).Q / full.Q, 3)} Q_{0} en y/D = ${f(rq, 3)}.`);
+    }
+
+    /* ---------- Norma ---------- */
+    function verify() {
+      const { p, cur, full, sys, norm, qlo, mat, v } = S;
+      const san = sys === "san", inen = norm === "inen";
+      const rows = [], N = inen ? "INEN 5 P. 9-1" : "EMAAP-Q";
+      const res = (ok) => (ok ? ["ok", "Cumple"] : ["no", "No cumple"]);
+      const na = (t) => ["na", t];
+      const lo = qlo === null ? null : solveFill(p, qlo / 1000);
+      const at = lo && !lo.none ? hyd(p, lo.r) : null;
+      S.lo = at;
+
+      // Velocidad mínima
+      if (inen && san) rows.push(["Velocidad mínima", `${f(cur.V, 2)} m/s`, "≥ 0.45 m/s; preferible > 0.60 m/s", `${N}, 5.2.1.10 d, con el caudal de diseño`, cur.V >= 0.45 && cur.V < 0.6 ? ["ok", "Cumple el mínimo"] : res(cur.V >= 0.45)]);
+      else if (inen) rows.push(["Velocidad mínima", `${f(cur.V, 2)} m/s`, "≥ 0.90 m/s", `${N}, 5.2.1.12, con el caudal de diseño`, res(cur.V >= 0.9)]);
+      else if (san) rows.push(["Velocidad mínima", `${f(full.V, 2)} m/s`, "≥ 0.60 m/s", `${N}, 4.2.8 a y 4.2.15 e, a sección llena`, res(full.V >= 0.6)]);
+      else rows.push(["Velocidad mínima", at ? `${f(at.V, 2)} m/s` : "—", "≥ 0.60 m/s", `${N}, 5.3.14, con el caudal mínimo`, at ? res(at.V >= 0.6) : ["no", "Sin solución"]]);
+
+      // Velocidad máxima
+      if (inen) {
+        const ref = `${N}, ${san ? "tabla 1" : "tabla 1; en pluvial puede ser mayor (5.2.1.14)"}, a tubo lleno`;
+        if (mat === "plastico") rows.push(["Velocidad máxima", `${f(full.V, 2)} m/s`, "≤ 4.5 m/s", ref, res(full.V <= 4.5)]);
+        else if (mat === "hs" || mat === "ha") rows.push(["Velocidad máxima", `${f(full.V, 2)} m/s`, "≤ 4.0 m/s con junta de mortero; 3.5 a 4.0 m/s con neopreno", ref, full.V > 3.5 && full.V <= 4 ? ["ok", "Cumple con mortero; revise con neopreno"] : res(full.V <= 4)]);
+        else rows.push(["Velocidad máxima", `${f(full.V, 2)} m/s`, "Sin valor para este material", ref, na("No aplica")]);
+      } else if (san) rows.push(["Velocidad máxima", `${f(cur.V, 2)} m/s`, "≤ 5.0 m/s", `${N}, 4.2.9, velocidad real`, res(cur.V <= 5)]);
+      else {
+        const D = v.diNum;
+        const lim = mat === "plastico" ? 7.5 : mat === "hs" && D <= 600 ? 4.5 : mat === "ha" && D >= 600 ? 6 : null;
+        rows.push(["Velocidad máxima", `${f(cur.V, 2)} m/s`, lim ? `≤ ${f(lim, 1)} m/s` : "Sin valor para este material y diámetro", `${N}, tabla 5.3.15.1`, lim ? res(cur.V <= lim) : na("No aplica")]);
+      }
+
+      // Tensión tractiva
+      if (san) rows.push(["Tensión tractiva mínima", at ? `${f(at.tau, 2)} Pa` : "—", "≥ 1.0 Pa", `EMAAP-Q, 4.2.8 b, con Q_{LO}${inen ? ". INEN no la fija: se muestra como referencia" : ""}`, at ? res(at.tau >= 1) : ["no", "Sin solución"]]);
+      else rows.push(["Tensión tractiva mínima", `${f(cur.tau, 2)} Pa`, "No la fija para pluvial", N, na("No aplica")]);
+
+      // Llenado
+      const lim = +$("maxFill").value;
+      rows.push(["Llenado máximo y/D", f(cur.ratio, 3), `≤ ${f(lim, 2)}`, inen ? `${N}, 5.2.1.10 c: no debe funcionar lleno. El límite es el elegido` : lim === 0.94 ? (san ? `${N}, 4.2.15 b` : "Límite elegido; EMAAP-Q pide 0.70 a 0.85 (5.3.18)") : `${N}, ${san ? "4.2.12 y 4.2.15 b" : "5.3.18"}`, res(cur.ratio <= lim + 1e-9)]);
+
+      // Criterios adicionales de EMAAP-Q
+      if (!inen && san && qlo < 2) rows.push(["Pendiente mínima", `${SIMHID.trim(p.S0)} m/m`, "≥ 0.0040 m/m", `${N}, 4.2.15 g, porque Q_{LO} < 2.0 L/s`, res(p.S0 >= 0.004)]);
+      if (!inen && !san) rows.push(["Tirante mínimo", at ? `${f(at.y * 1000, 1)} mm` : "—", "≥ 75 mm; 50 mm con fuerte pendiente", `${N}, 5.3.14, con el caudal mínimo`, at ? (at.y >= 0.075 ? res(true) : at.y >= 0.05 ? ["no", "Solo con fuerte pendiente"] : res(false)) : ["no", "Sin solución"]]);
+      S.verif = rows;
+      $("verifBody").innerHTML = rows.map((r) => `<tr><td>${html(r[0])}</td><td>${r[1]}</td><td>${r[2]}</td><td>${html(r[3])}</td><td><span class="tag-${r[4][0]}">${r[4][1]}</span></td></tr>`).join("");
+
+      // Tarjeta de autolimpieza
+      $("autoTitle").innerHTML = san ? "Autolimpieza con <i>Q</i><sub>LO</sub>" : "Comprobación con el caudal mínimo";
+      $("autoHint").textContent = san ? (S.calcLO ? "Caudal calculado paso a paso" : v.loNum === 3 ? "Caudal de ejemplo" : "") : "";
+      $("autoBox").hidden = qlo === null;
+      if (qlo === null) {
+        $("autoRef").innerHTML = "En alcantarillado pluvial, INEN comprueba la velocidad con el caudal de diseño y no fija tensión tractiva ni caudal mínimo.";
+        S.autoMsg = "";
+        return;
+      }
+      $("autoQl").innerHTML = san ? "<i>Q</i><sub>LO</sub>" : "Caudal mínimo";
+      $("autoTl").innerHTML = san ? "<i>τ</i> con ese llenado" : "<i>V</i> con ese llenado";
+      $("autoTu").textContent = san ? "Pa" : "m/s";
+      $("autoQ").textContent = `${f(qlo, 2)} L/s`;
+      $("autoR").textContent = at ? f(at.ratio, 3) : "—";
+      $("autoYmm").textContent = at ? `y = ${f(at.y * 1000, 1)} mm` : "";
+      $("autoT").textContent = at ? (san ? `${f(at.tau, 2)} Pa` : `${f(at.V, 2)} m/s`) : "—";
+      let cls, msg;
+      if (!at) { cls = "bad"; msg = `Sin solución: este caudal supera la capacidad del tubo, ${f(lo.Qmax * 1000, 1)} L/s. Corrija el caudal o aumente D o S_{0}.`; }
+      else if (!san) { const ok = at.V >= 0.6; cls = ok ? "ok" : "bad"; msg = ok ? "Cumple la velocidad mínima de 0.60 m/s con el caudal mínimo." : "No cumple la velocidad mínima de 0.60 m/s con el caudal mínimo: riesgo de sedimentación."; }
+      else if (at.tau >= 1.5) { cls = "ok"; msg = "Cumple con holgura (τ ≥ 1.5 Pa)."; }
+      else if (at.tau >= 1) { cls = "ok"; msg = "Cumple el mínimo de 1.0 Pa."; }
+      else { cls = "bad"; msg = "No cumple: riesgo de sedimentación. Aumente la pendiente o revise el diámetro."; }
+      if (at && san && at.ratio < 0.2) msg += " El llenado con este caudal es menor que 0.2 D: es normal al inicio de la operación, pero la guía OPS/CEPIS trabaja entre 0.2 D y 0.8 D.";
+      if (san && qlo < 2 && p.S0 < 0.004) { msg += " Además, Q_{LO} es menor que 2.0 L/s y la pendiente es menor que 0.0040, el mínimo que pide EMAAP-Q en ese caso (4.2.15 g)."; if (cls === "ok") cls = "warn"; }
+      $("tauBanner").className = "status status-" + cls;
+      $("tauBannerText").innerHTML = html(msg);
+      S.autoMsg = msg;
+      $("autoRef").innerHTML = san ? "Referencia: EMAAP-Q (2009), 4.2.6 c y 4.2.8 b, exige <i>τ</i> ≥ 1.0 Pa con <i>Q</i><sub>LO</sub>. El valor de 1.5 Pa es una recomendación recogida por OPS/CEPIS (2005) para casos con dudas sobre la calidad constructiva." : "Referencia: EMAAP-Q (2009), 5.3.14.";
+    }
+
+    function drawPipeSVG(Di_mm, wall_mm, cur) {
+      const cx = 250;
+      const cy = 225;
+      const maxOuterR = 166;
+      // La pared se dibuja con un espesor mínimo para que siempre se vea
+      const wallRatio = Math.min(0.28, Math.max(0.035, wall_mm / (Di_mm + 2 * wall_mm)));
+      const Ro = maxOuterR;
+      const Ri = Ro * (1 - 2 * wallRatio);
+
+      // Corona circular (pared tubería) usando dos círculos en dirección opuesta
+      const wallPathD = `
+        M ${cx - Ro} ${cy}
+        A ${Ro} ${Ro} 0 1 0 ${cx + Ro} ${cy}
+        A ${Ro} ${Ro} 0 1 0 ${cx - Ro} ${cy}
+        Z
+        M ${cx - Ri} ${cy}
+        A ${Ri} ${Ri} 0 1 1 ${cx + Ri} ${cy}
+        A ${Ri} ${Ri} 0 1 1 ${cx - Ri} ${cy}
+        Z
+      `;
+      document.getElementById("pipeWallPath").setAttribute("d", wallPathD);
+      document.getElementById("pipeWallHatchPath").setAttribute("d", wallPathD);
+
+      const innerCircle = document.getElementById("innerEmptyCircle");
+      innerCircle.setAttribute("cx", cx);
+      innerCircle.setAttribute("cy", cy);
+      innerCircle.setAttribute("r", Ri);
+
+      // Línea media y = r
+      const midLine = document.getElementById("midLine");
+      midLine.setAttribute("x1", cx - Ri - 12);
+      midLine.setAttribute("y1", cy);
+      midLine.setAttribute("x2", cx + Ri + 12);
+      midLine.setAttribute("y2", cy);
+      const midText = document.getElementById("midText");
+      midText.setAttribute("x", cx + Ri - 88);
+      midText.setAttribute("y", cy + (cur.ratio >= 0.5 && cur.ratio < 0.56 ? 14 : -5));
+
+      // Coordenadas de la lámina de agua
+      // Fondo del tubo interno: y_bot = cy + Ri
+      // Nivel del agua: y_surf = cy + Ri - 2 * Ri * ratio
+      const ratio = cur.ratio;
+      const yBot = cy + Ri;
+      const yTop = cy - Ri;
+      const ySurf = yBot - 2 * Ri * ratio;
+
+      // Ángulos en SVG (x = cx + R cos α, y = cy + R sin α; fondo es α = +π/2)
+      // Si θ es el ángulo central subtendido por el arco mojado desde el fondo:
+      // Extremo derecho: α1 = π/2 - θ/2
+      // Extremo izquierdo: α2 = π/2 + θ/2
+      const theta = cur.theta;
+      const aRight = Math.PI / 2 - theta / 2;
+      const aLeft = Math.PI / 2 + theta / 2;
+
+      const xRight = cx + Ri * Math.cos(aRight);
+      const yRight = cy + Ri * Math.sin(aRight);
+      const xLeft = cx + Ri * Math.cos(aLeft);
+      const yLeft = cy + Ri * Math.sin(aLeft);
+
+      const largeArc = theta > Math.PI ? 1 : 0;
+
+      // Área mojada (A) y Perímetro mojado (P)
+      let waterD = "";
+      let wettedD = "";
+      if (ratio >= 0.999) {
+        waterD = `
+          M ${cx - Ri} ${cy}
+          A ${Ri} ${Ri} 0 1 0 ${cx + Ri} ${cy}
+          A ${Ri} ${Ri} 0 1 0 ${cx - Ri} ${cy}
+          Z
+        `;
+        wettedD = waterD;
+      } else {
+        // Desde punto izquierdo, arco sentido antihorario hacia derecho pasando por el fondo (sweep = 0)
+        waterD = `
+          M ${xLeft.toFixed(2)} ${yLeft.toFixed(2)}
+          A ${Ri} ${Ri} 0 ${largeArc} 0 ${xRight.toFixed(2)} ${yRight.toFixed(2)}
+          Z
+        `;
+        wettedD = `
+          M ${xLeft.toFixed(2)} ${yLeft.toFixed(2)}
+          A ${Ri} ${Ri} 0 ${largeArc} 0 ${xRight.toFixed(2)} ${yRight.toFixed(2)}
+        `;
+      }
+
+      document.getElementById("waterAreaPath").setAttribute("d", waterD);
+      document.getElementById("wettedPerimeterPath").setAttribute("d", wettedD);
+
+      // Espejo de agua T y triángulo de superficie libre
+      const surfLine = document.getElementById("waterSurfaceLine");
+      const surfTri = document.getElementById("waterTriangle");
+      const labelTBg = document.getElementById("labelTBg");
+      const labelTText = document.getElementById("labelTText");
+
+      if (ratio < 0.995) {
+        surfLine.setAttribute("x1", xLeft);
+        surfLine.setAttribute("y1", ySurf);
+        surfLine.setAttribute("x2", xRight);
+        surfLine.setAttribute("y2", ySurf);
+        surfLine.setAttribute("visibility", "visible");
+
+        surfTri.setAttribute("visibility", "visible");
+
+        const tStr = `T = ${f(cur.T * 1000, 1)} mm`;
+        // Cerca de media sección el rótulo se corre para no tapar el centro O
+        const xT = Math.abs(ratio - 0.5) < 0.16 ? cx - Ri * 0.52 : cx;
+        const boxW = 96;
+        const boxY = Math.max(yTop + 6, ySurf - 26);
+        const xw = xT === cx ? cx : cx + Ri * 0.2;
+        surfTri.setAttribute("points", `${xw},${ySurf} ${xw - 6},${ySurf - 8} ${xw + 6},${ySurf - 8}`);
+        labelTBg.setAttribute("x", xT - boxW / 2);
+        labelTBg.setAttribute("y", boxY);
+        labelTBg.setAttribute("width", boxW);
+        labelTBg.setAttribute("height", 17);
+        labelTBg.setAttribute("visibility", "visible");
+
+        labelTText.setAttribute("x", xT);
+        labelTText.setAttribute("y", boxY + 12);
+        labelTText.textContent = tStr;
+        labelTText.setAttribute("visibility", "visible");
+      } else {
+        surfLine.setAttribute("visibility", "hidden");
+        surfTri.setAttribute("visibility", "hidden");
+        labelTBg.setAttribute("visibility", "hidden");
+        labelTText.setAttribute("visibility", "hidden");
+      }
+
+      // Radios y sector angular θ (tanto cuando y < r como cuando y > r)
+      const rLeft = document.getElementById("radiusLeftLine");
+      const rRight = document.getElementById("radiusRightLine");
+      const thetaSector = document.getElementById("thetaSectorPath");
+      const thetaArc = document.getElementById("thetaArcPath");
+      const labelThetaBg = document.getElementById("labelThetaBg");
+      const labelThetaText = document.getElementById("labelThetaText");
+
+      if (ratio < 0.999) {
+        rLeft.setAttribute("x1", cx);
+        rLeft.setAttribute("y1", cy);
+        rLeft.setAttribute("x2", xLeft);
+        rLeft.setAttribute("y2", yLeft);
+        rLeft.setAttribute("visibility", "visible");
+
+        rRight.setAttribute("x1", cx);
+        rRight.setAttribute("y1", cy);
+        rRight.setAttribute("x2", xRight);
+        rRight.setAttribute("y2", yRight);
+        rRight.setAttribute("visibility", "visible");
+
+        const rArc = Math.min(44, Ri * 0.34);
+        const axLeft = cx + rArc * Math.cos(aLeft);
+        const ayLeft = cy + rArc * Math.sin(aLeft);
+        const axRight = cx + rArc * Math.cos(aRight);
+        const ayRight = cy + rArc * Math.sin(aRight);
+
+        const sectorD = `
+          M ${cx} ${cy}
+          L ${xLeft.toFixed(2)} ${yLeft.toFixed(2)}
+          A ${Ri} ${Ri} 0 ${largeArc} 0 ${xRight.toFixed(2)} ${yRight.toFixed(2)}
+          Z
+        `;
+        thetaSector.setAttribute("d", sectorD);
+        thetaSector.setAttribute("visibility", "visible");
+
+        const arcD = `
+          M ${axLeft.toFixed(2)} ${ayLeft.toFixed(2)}
+          A ${rArc} ${rArc} 0 ${largeArc} 0 ${axRight.toFixed(2)} ${ayRight.toFixed(2)}
+        `;
+        thetaArc.setAttribute("d", arcD);
+        thetaArc.setAttribute("visibility", "visible");
+
+        // Posición etiqueta θ: debajo de O si θ <= 210°, o arriba de O si θ > 210° para máxima legibilidad
+        const thetaLabelY = theta <= 3.6 ? cy + rArc + 18 : cy - rArc - 10;
+        const tW = 86;
+        labelThetaBg.setAttribute("x", cx - tW / 2);
+        labelThetaBg.setAttribute("y", thetaLabelY - 12);
+        labelThetaBg.setAttribute("width", tW);
+        labelThetaBg.setAttribute("height", 17);
+        labelThetaBg.setAttribute("visibility", "visible");
+
+        labelThetaText.setAttribute("x", cx);
+        labelThetaText.setAttribute("y", thetaLabelY);
+        labelThetaText.textContent = `θ = ${cur.thetaDeg.toFixed(1)}°`;
+        labelThetaText.setAttribute("visibility", "visible");
+      } else {
+        rLeft.setAttribute("visibility", "hidden");
+        rRight.setAttribute("visibility", "hidden");
+        thetaSector.setAttribute("visibility", "hidden");
+        thetaArc.setAttribute("visibility", "hidden");
+        labelThetaBg.setAttribute("x", cx - 45);
+        labelThetaBg.setAttribute("y", cy + 16);
+        labelThetaBg.setAttribute("width", 90);
+        labelThetaBg.setAttribute("height", 17);
+        labelThetaText.setAttribute("x", cx);
+        labelThetaText.setAttribute("y", cy + 28);
+        labelThetaText.textContent = "θ = 360.0°";
+      }
+
+      // Cota Tirante y (Izquierda)
+      const xDimY = 48;
+      document.getElementById("dimYExtTop").setAttribute("x1", xDimY);
+      document.getElementById("dimYExtTop").setAttribute("y1", ySurf);
+      document.getElementById("dimYExtTop").setAttribute("x2", xLeft);
+      document.getElementById("dimYExtTop").setAttribute("y2", ySurf);
+
+      document.getElementById("dimYExtBot").setAttribute("x1", xDimY);
+      document.getElementById("dimYExtBot").setAttribute("y1", yBot);
+      document.getElementById("dimYExtBot").setAttribute("x2", cx);
+      document.getElementById("dimYExtBot").setAttribute("y2", yBot);
+
+      const dimYLine = document.getElementById("dimYLine");
+      dimYLine.setAttribute("x1", xDimY + 8);
+      dimYLine.setAttribute("y1", ySurf + 3);
+      dimYLine.setAttribute("x2", xDimY + 8);
+      dimYLine.setAttribute("y2", yBot - 3);
+
+      const yMid = (ySurf + yBot) / 2;
+      const yBg = document.getElementById("dimYBg");
+      yBg.setAttribute("x", 4);
+      yBg.setAttribute("y", yMid - 10);
+      yBg.setAttribute("width", 78);
+      yBg.setAttribute("height", 20);
+
+      const yTxt = document.getElementById("dimYText");
+      yTxt.setAttribute("x", 43);
+      yTxt.setAttribute("y", yMid + 4);
+      yTxt.textContent = `y = ${f(cur.y * 1000, 1)} mm`;
+
+      // Cota Diámetro Interno Di (Derecha)
+      const xDimDi = 462;
+      document.getElementById("dimDiExtTop").setAttribute("x1", cx);
+      document.getElementById("dimDiExtTop").setAttribute("y1", yTop);
+      document.getElementById("dimDiExtTop").setAttribute("x2", xDimDi);
+      document.getElementById("dimDiExtTop").setAttribute("y2", yTop);
+
+      document.getElementById("dimDiExtBot").setAttribute("x1", cx);
+      document.getElementById("dimDiExtBot").setAttribute("y1", yBot);
+      document.getElementById("dimDiExtBot").setAttribute("x2", xDimDi);
+      document.getElementById("dimDiExtBot").setAttribute("y2", yBot);
+
+      const dimDiLine = document.getElementById("dimDiLine");
+      dimDiLine.setAttribute("x1", xDimDi - 8);
+      dimDiLine.setAttribute("y1", yTop + 4);
+      dimDiLine.setAttribute("x2", xDimDi - 8);
+      dimDiLine.setAttribute("y2", yBot - 4);
+
+      const diBg = document.getElementById("dimDiBg");
+      diBg.setAttribute("x", 422);
+      diBg.setAttribute("y", cy - 10);
+      diBg.setAttribute("width", 92);
+      diBg.setAttribute("height", 20);
+
+      const diTxt = document.getElementById("dimDiText");
+      diTxt.setAttribute("x", 468);
+      diTxt.setAttribute("y", cy + 4);
+      diTxt.textContent = `D = ${f(Di_mm, 0)} mm`;
+
+      // Cota Diámetro Externo De (Abajo)
+      const yDimDe = 424;
+      document.getElementById("dimDeExtLeft").setAttribute("x1", cx - Ro);
+      document.getElementById("dimDeExtLeft").setAttribute("y1", cy);
+      document.getElementById("dimDeExtLeft").setAttribute("x2", cx - Ro);
+      document.getElementById("dimDeExtLeft").setAttribute("y2", yDimDe);
+
+      document.getElementById("dimDeExtRight").setAttribute("x1", cx + Ro);
+      document.getElementById("dimDeExtRight").setAttribute("y1", cy);
+      document.getElementById("dimDeExtRight").setAttribute("x2", cx + Ro);
+      document.getElementById("dimDeExtRight").setAttribute("y2", yDimDe);
+
+      const dimDeLine = document.getElementById("dimDeLine");
+      dimDeLine.setAttribute("x1", cx - Ro + 4);
+      dimDeLine.setAttribute("y1", yDimDe - 6);
+      dimDeLine.setAttribute("x2", cx + Ro - 4);
+      dimDeLine.setAttribute("y2", yDimDe - 6);
+
+      const deBg = document.getElementById("dimDeBg");
+      deBg.setAttribute("x", cx - 98);
+      deBg.setAttribute("y", yDimDe - 16);
+      deBg.setAttribute("width", 196);
+      deBg.setAttribute("height", 20);
+
+      const deTxt = document.getElementById("dimDeText");
+      deTxt.setAttribute("x", cx);
+      deTxt.setAttribute("y", yDimDe - 2);
+      deTxt.innerHTML = rich(`D_{e} = ${f(Di_mm + 2 * wall_mm, 1)} mm (e = ${f(wall_mm, 1)} mm)`);
+
+      // Etiqueta superior espesor
+      const wallTxt = document.getElementById("labelWallText");
+      wallTxt.setAttribute("x", cx);
+      wallTxt.setAttribute("y", 28);
+      wallTxt.textContent = `y/D = ${cur.ratio.toFixed(3)} (${(cur.ratio * 100).toFixed(1)} %)`;
+    }
+
+    function drawCurvesChart(p, currentRatio) {
+      const padL = 46, padR = 20, padT = 18, padB = 34;
+      const W = 480 - padL - padR;
+      const H = 275 - padT - padB;
+      const maxX = 1.20; // hasta 120% para visualizar picos de V/V0 (1.14) y Q/Q0 (1.076)
+
+      const gridG = document.getElementById("chartGrid");
+      let gridHTML = "";
+
+      // Líneas horizontales y/Di (0 a 1.0)
+      for (let i = 0; i <= 5; i++) {
+        const valY = i * 0.2;
+        const py = padT + H - valY * H;
+        gridHTML += `<line x1="${padL}" y1="${py}" x2="${padL + W}" y2="${py}" stroke="#f3f4f6" stroke-width="1" />`;
+        gridHTML += `<text x="${padL - 6}" y="${py + 4}" font-size="10" fill="#6b7280" text-anchor="end">${valY.toFixed(1)}</text>`;
+      }
+
+      // Líneas verticales relación adimensional (0 a 1.2)
+      for (let i = 0; i <= 6; i++) {
+        const valX = i * 0.2;
+        const px = padL + (valX / maxX) * W;
+        gridHTML += `<line x1="${px}" y1="${padT}" x2="${px}" y2="${padT + H}" stroke="#f3f4f6" stroke-width="1" />`;
+        gridHTML += `<text x="${px}" y="${padT + H + 15}" font-size="10" fill="#6b7280" text-anchor="middle">${valX.toFixed(1)}</text>`;
+      }
+
+      // Ejes
+      gridHTML += `<line x1="${padL}" y1="${padT}" x2="${padL}" y2="${padT + H}" stroke="#9ca3af" stroke-width="1" />`;
+      gridHTML += `<line x1="${padL}" y1="${padT + H}" x2="${padL + W}" y2="${padT + H}" stroke="#9ca3af" stroke-width="1" />`;
+      gridHTML += `<text x="13" y="${padT + H / 2}" font-size="10.5" font-weight="500" fill="#374151" transform="rotate(-90 13 ${padT + H / 2})" text-anchor="middle">Relación de llenado y/D</text>`;
+      gridHTML += `<text x="${padL + W / 2}" y="${padT + H + 29}" font-size="10.5" font-weight="500" fill="#374151" text-anchor="middle">Valor relativo a la sección llena, X/X₀</text>`;
+      gridG.innerHTML = gridHTML;
+
+      const full = hyd(p, 1);
+      let dA = "", dP = "", dR = "", dV = "", dQ = "";
+
+      const steps = 100;
+      for (let i = 1; i <= steps; i++) {
+        const rVal = i / steps;
+        const h = hyd(p, rVal);
+        const py = padT + H - rVal * H;
+
+        const xA = padL + ((h.A / full.A) / maxX) * W;
+        const xP = padL + ((h.P / full.P) / maxX) * W;
+        const xR = padL + ((h.R / full.R) / maxX) * W;
+        const xV = padL + ((h.V / full.V) / maxX) * W;
+        const xQ = padL + ((h.Q / full.Q) / maxX) * W;
+
+        const cmd = i === 1 ? "M" : "L";
+        dA += `${cmd} ${xA.toFixed(1)} ${py.toFixed(1)} `;
+        dP += `${cmd} ${xP.toFixed(1)} ${py.toFixed(1)} `;
+        dR += `${cmd} ${xR.toFixed(1)} ${py.toFixed(1)} `;
+        dV += `${cmd} ${xV.toFixed(1)} ${py.toFixed(1)} `;
+        dQ += `${cmd} ${xQ.toFixed(1)} ${py.toFixed(1)} `;
+      }
+
+      document.getElementById("curveA").setAttribute("d", dA);
+      document.getElementById("curveP").setAttribute("d", dP);
+      document.getElementById("curveR").setAttribute("d", dR);
+      document.getElementById("curveV").setAttribute("d", dV);
+      document.getElementById("curveQ").setAttribute("d", dQ);
+
+      // Línea horizontal del tirante actual y puntos
+      const curPy = padT + H - currentRatio * H;
+      const curLine = document.getElementById("chartCurrentLine");
+      curLine.setAttribute("x1", padL);
+      curLine.setAttribute("y1", curPy);
+      curLine.setAttribute("x2", padL + W);
+      curLine.setAttribute("y2", curPy);
+
+      const cur = hyd(p, currentRatio);
+      const pts = [
+        { val: cur.A / full.A, color: "#2f6f9f" },
+        { val: cur.P / full.P, color: "#d99a00" },
+        { val: cur.R / full.R, color: "#111827" },
+        { val: cur.V / full.V, color: "#3f8f6b" },
+        { val: cur.Q / full.Q, color: "#b5523b" }
+      ];
+
+      document.getElementById("chartDots").innerHTML = pts.map(p => {
+        const px = padL + (p.val / maxX) * W;
+        return `<circle cx="${px.toFixed(1)}" cy="${curPy.toFixed(1)}" r="4" fill="${p.color}" stroke="#ffffff" stroke-width="1.4" />`;
+      }).join("");
+    }
+
+    function populateTable(p, cur) {
+      $("refTableBody").innerHTML = RATIOS_TABLE.map((r) => {
+        const h = hyd(p, r), on = Math.abs(r - cur) < 0.0005;
+        return `<tr class="${on ? "active-row" : ""}" data-r="${r}">
+            <td><button type="button" class="row-btn" aria-label="Aplicar y/D = ${r.toFixed(3)}"${on ? ' aria-current="true"' : ""}>${r.toFixed(3)}</button></td>
+            <td>${f(h.thetaDeg, 1)}</td><td>${f(h.A, 4)}</td><td>${f(h.P, 3)}</td><td>${f(h.R, 4)}</td><td>${f(h.V, 2)}</td><td>${f(h.Q * 1000, 1)}</td><td>${f(h.tau, 2)}</td>
+          </tr>`;
+      }).join("");
+    }
+    // El clic en la fila y el botón (Tab, Enter o barra espaciadora) hacen lo mismo
+    $("refTableBody").addEventListener("click", (ev) => {
+      const tr = ev.target.closest("tr"), kb = ev.target.closest("button");
+      if (!tr) return;
+      const r = tr.dataset.r;
+      setRatio(+r);
+      if (kb) $("refTableBody").querySelector(`tr[data-r="${r}"] button`).focus();
+    });
+
+    /* ---------- Exportación ---------- */
+    const selText = (id) => $(id).selectedOptions[0].textContent;
+    function inputRows() {
+      const { v, p, byQ, sys, qlo, calcLO, cur } = S;
+      return [
+        ["Tubería", selText("pipeSelect")],
+        ["Diámetro interno D (mm)", f(v.diNum, 1)],
+        ["Espesor de pared e (mm)", f(v.wallNum, 1)],
+        ["Diámetro externo D_{e} (mm)", f(v.diNum + 2 * v.wallNum, 1)],
+        ["Dato conocido", byQ ? "Caudal Q" : "Tirante"],
+        byQ ? ["Caudal de diseño Q (L/s)", f(v.qNum, 2)] : ["Tirante y (mm)", f(cur.y * 1000, 1)],
+        ["Material", MATERIALS[S.mat].t],
+        ["Rugosidad de Manning n (s/m^{1/3})", f(p.n, 4)],
+        ["n con el llenado", p.camp ? "variable (Camp)" : "constante"],
+        ["Pendiente de fondo S_{0} (m/m)", SIMHID.trim(p.S0)],
+        ["Peso específico γ (N/m³)", f(p.gamma, 0)],
+        ["Norma", selText("normSelect")],
+        ["Sistema", selText("sysSelect")],
+        ["Llenado máximo admisible y/D", f(+$("maxFill").value, 2)],
+        ...(qlo === null ? [] : [[sys === "san" ? "Q_{LO} (L/s)" : "Caudal mínimo (L/s)", f(qlo, 2)]]),
+        ...(calcLO ? [["Población inicial (hab)", f(v.popNum, 0)], ["Dotación neta (L/hab·día)", f(v.dotNum, 0)], ["Coeficiente de retorno", f(v.retNum, 2)], ["K_{2}", f(v.k2Num, 2)], ["β_{1}", f(v.b1Num, 2)]] : [])
+      ];
+    }
+    function resultRows() {
+      const { cur, full } = S;
+      return [
+        ["Relación de llenado y/D", f(cur.ratio, 3)], ["Tirante y (mm)", f(cur.y * 1000, 1)], ["Ángulo central θ (°)", f(cur.thetaDeg, 1)],
+        ["Área hidráulica A (m²)", f(cur.A, 5)], ["Perímetro mojado P (m)", f(cur.P, 4)], ["Radio hidráulico R (m)", f(cur.R, 4)], ["Espejo de agua T (mm)", f(cur.T * 1000, 1)],
+        ["Velocidad media V (m/s)", f(cur.V, 3)], ["Caudal Q (L/s)", f(cur.Q * 1000, 2)], ["Q/Q_{0}", f(cur.Q / full.Q, 3)], ["Tensión tractiva media τ (Pa)", f(cur.tau, 2)], ["Número de Froude Fr", S.froude]
+      ];
+    }
+    function exportCSV() {
+      const table = [["y/D", "y (mm)", "θ (°)", "θ (rad)", "A (m²)", "P (m)", "R (m)", "T (mm)", "V (m/s)", "Q (L/s)", "τ (Pa)"]];
+      for (let i = 1; i <= 100; i++) {
+        const h = hyd(S.p, i / 100);
+        table.push([h.ratio.toFixed(2), (h.y * 1000).toFixed(2), h.thetaDeg.toFixed(3), h.theta.toFixed(5), h.A.toFixed(6), h.P.toFixed(5), h.R.toFixed(5), (h.T * 1000).toFixed(2), h.V.toFixed(4), (h.Q * 1000).toFixed(3), h.tau.toFixed(4)]);
+      }
+      const at = S.lo;
+      return SIMHID.csv(`simhid_tuberia_D_${S.v.diNum.toFixed(0)}mm.csv`, TOOL, [
+        { t: "Datos de entrada", rows: inputRows() },
+        { t: "Resultados con el llenado dibujado", rows: resultRows() },
+        ...(at ? [{ t: S.sys === "san" ? "Autolimpieza con Q_LO" : "Comprobación con el caudal mínimo", rows: [["y/D", f(at.ratio, 3)], ["y (mm)", f(at.y * 1000, 1)], ["V (m/s)", f(at.V, 3)], ["τ (Pa)", f(at.tau, 2)], ["Resultado", S.autoMsg]] }] : []),
+        { t: "Verificación de diseño", rows: [["Criterio", "Valor", "Límite", "Norma", "Resultado"], ...S.verif.map((r) => [...r.slice(0, 4), r[4][1]])] },
+        { t: "Tabla de llenado", rows: table }
+      ]);
+    }
+    async function exportPNG() {
+      if (!S) return null;
+      const figs = [await SIMHID.svgImage($("pipeSvg")), await SIMHID.svgImage($("chartSvg"))];
+      figs[1].title = "Curvas adimensionales respecto a la sección llena";
+      return SIMHID.png({
+        file: "simhid_tuberia_parcialmente_llena.png", tool: TOOL, title: "Tuberías parcialmente llenas: Manning y tensión tractiva", figs,
+        legend: [{ color: "#2f6f9f", label: "A/A₀" }, { color: "#d99a00", label: "P/P₀" }, { color: "#111827", label: "R/R₀ = τ/τ₀" }, { color: "#3f8f6b", dash: [5, 3], label: "V/V₀" }, { color: "#b5523b", label: "Q/Q₀" }],
+        inputs: inputRows(), wideInputs: true,
+        tables: [
+          { title: "Resultados con el llenado dibujado", head: ["Variable", "Valor"], rows: resultRows(), first: 0.5 },
+          { title: "Verificación de diseño", head: ["Criterio", "Valor", "Resultado"], rows: S.verif.map((r) => [r[0], r[1], r[4][1]]), first: 0.42 }
+        ],
+        notes: [...S.verif.map((r) => `${r[0]}: ${r[2]} (${r[3]}).`), ...(S.autoMsg ? [(S.sys === "san" ? "Autolimpieza: " : "Caudal mínimo: ") + S.autoMsg] : []), ...S.warn]
+      });
+    }
+
+    fillLists();
+    SIMHID.enhance(document, HELP);
+    SIMHID.pair("diRange", "diNum", onDims, 0);
+    SIMHID.pair("wallRange", "wallNum", onDims, 1);
+    SIMHID.pair("retRange", "retNum", calculate, 2);
+    SIMHID.pair("k2Range", "k2Num", calculate, 2);
+    SIMHID.pair("b1Range", "b1Num", calculate, 2);
+    bindFill();
+    SIMHID.howto("tuberias");
+    SIMHID.footer(TOOL, "Flujo uniforme y permanente (Manning). Tensión tractiva media <i>τ</i> = <i>γ R S</i><sub>0</sub>.");
+    resetAll();
+  </script>
+</body>
+</html>

@@ -1,8 +1,17 @@
 
-import React from 'react';
-import { SOFTWARE_LIST } from '../constants';
+import React, { useEffect } from 'react';
+import { SOFTWARE_LIST, SIMHID_GROUPS } from '../constants';
 
 const Software: React.FC = () => {
+  // Al volver desde un simulador (/#simhid) se baja directo al bloque SIMHID.
+  useEffect(() => {
+    if (window.location.hash !== '#simhid') return;
+    const timer = window.setTimeout(() => {
+      document.getElementById('simhid')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }, 350);
+    return () => window.clearTimeout(timer);
+  }, []);
+
   return (
     <div className="max-w-7xl mx-auto px-4 py-16 animate-in fade-in slide-in-from-left-4 duration-500">
       <div className="mb-16">
@@ -52,6 +61,59 @@ const Software: React.FC = () => {
           </div>
         ))}
       </div>
+
+      {/* SIMHID — Simuladores de Hidráulica */}
+      <section id="simhid" className="mt-24 scroll-mt-28" aria-labelledby="simhid-title">
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-12">
+          <div className="lg:col-span-4">
+            <div className="w-16 h-1 bg-swam-primary mb-4"></div>
+            <p className="text-xs font-bold tracking-widest uppercase text-gray-500 dark:text-gray-400">
+              Simuladores de hidráulica
+            </p>
+            <h2 id="simhid-title" className="mt-2 text-3xl font-bold text-gray-900 dark:text-white">SIMHID</h2>
+            <p className="mt-4 text-gray-600 dark:text-gray-400 leading-relaxed">
+              Herramientas interactivas para el estudio de la hidráulica de canales abiertos y tuberías.
+              Cada simulador muestra el esquema de la sección, los resultados y las ecuaciones empleadas,
+              y se usa directamente en el navegador, sin instalación.
+            </p>
+            <p className="mt-6 text-sm text-gray-500 dark:text-gray-400">
+              {SIMHID_GROUPS.reduce((n, g) => n + g.tools.length, 0)} simuladores · Exportación de resultados en PNG y CSV
+            </p>
+          </div>
+
+          <div className="lg:col-span-8 grid grid-cols-1 md:grid-cols-2 gap-8">
+            {SIMHID_GROUPS.map((group) => (
+              <div key={group.title}>
+                <h3 className="flex items-center gap-2 text-xs font-bold tracking-widest uppercase text-gray-900 dark:text-white mb-4">
+                  <span className="material-symbols-outlined text-xl text-gray-400" aria-hidden="true">{group.icon}</span>
+                  {group.title}
+                </h3>
+                <ul className="bg-white dark:bg-gray-800 rounded-2xl border border-gray-100 dark:border-gray-700 shadow-sm divide-y divide-gray-100 dark:divide-gray-700 overflow-hidden">
+                  {group.tools.map((tool) => (
+                    <li key={tool.id}>
+                      <a
+                        href={tool.url}
+                        className="group flex items-start gap-4 p-5 hover:bg-gray-50 dark:hover:bg-gray-700/50 transition-colors focus:outline-none focus-visible:bg-gray-50"
+                      >
+                        <div className="flex-1">
+                          <p className="font-semibold text-gray-900 dark:text-white">{tool.name}</p>
+                          <p className="mt-1 text-sm text-gray-600 dark:text-gray-400 leading-relaxed">{tool.description}</p>
+                        </div>
+                        <span
+                          className="material-symbols-outlined mt-0.5 text-gray-300 dark:text-gray-500 group-hover:text-swam-primary group-hover:translate-x-1 transition-all"
+                          aria-hidden="true"
+                        >
+                          arrow_forward
+                        </span>
+                      </a>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            ))}
+          </div>
+        </div>
+      </section>
     </div>
   );
 };
