@@ -1,0 +1,944 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Salto hidráulico · SIMHID · Smart Water Network UTPL</title>
+  <meta name="description" content="Simulador de salto hidráulico: tirantes conjugados, pérdida de energía, eficiencia y longitud en secciones rectangulares, trapezoidales y circulares." />
+  <link rel="icon" type="image/svg+xml" href="../assets/favicon.svg" />
+  <link rel="stylesheet" href="../assets/simhid.css?v=1.2.0" />
+  <script src="../assets/i18n.js?v=1.2.0"></script>
+  <style>
+    .tabs-bar { display: grid; grid-template-columns: repeat(3, 1fr); border-bottom: 1px solid var(--sw-line); margin-bottom: 24px; }
+    .tab-btn {
+      display: flex; align-items: center; gap: 12px; padding: 12px 14px 14px; min-width: 0;
+      background: transparent; border: 0; border-bottom: 3px solid transparent; margin-bottom: -1px;
+      font-family: var(--font); color: var(--sw-muted); text-align: left; cursor: pointer;
+      transition: color 0.15s, border-color 0.15s;
+    }
+    .tab-btn:hover, .tab-btn.active { color: var(--sw-ink); }
+    .tab-btn.active { border-bottom-color: var(--sw-yellow); }
+    .tab-btn:focus-visible { outline: 2px solid var(--sw-yellow-hover); outline-offset: -2px; }
+    .tab-btn svg { width: 34px; height: 26px; flex: none; opacity: 0.5; transition: opacity 0.15s; }
+    .tab-btn:hover svg, .tab-btn.active svg { opacity: 1; }
+    .tab-btn > div { min-width: 0; }
+    .tab-title { display: block; font-size: 12.5px; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; }
+    .tab-sub { display: block; margin-top: 2px; font-size: 12px; color: var(--sw-muted); }
+    @media (max-width: 640px) { .tab-btn { padding: 10px 6px 12px; } .tab-btn svg, .tab-sub { display: none; } .tab-title { font-size: 11px; letter-spacing: 0; } }
+
+    .main-grid { display: grid; grid-template-columns: 360px minmax(0, 1fr); gap: 20px; align-items: start; }
+    .main-grid > div { min-width: 0; }
+    @media (max-width: 1080px) { .main-grid { grid-template-columns: minmax(0, 1fr); } }
+    .kpis { grid-template-columns: repeat(3, 1fr); }
+    @media (max-width: 760px) { .kpis { grid-template-columns: repeat(2, 1fr); } }
+    @media (max-width: 420px) { .kpis { grid-template-columns: 1fr; } }
+    .fig-scroll { overflow-x: auto; border: 1px solid var(--sw-line); border-radius: var(--radius-sm); padding: 8px; }
+    .fig-scroll svg { display: block; width: 100%; min-width: 620px; height: auto; }
+    .card-title .btn-fig + .btn-fig { margin-left: 0; }
+    .res-table th:first-child, .res-table td:first-child { text-align: left; }
+    .res-table td { font-variant-numeric: tabular-nums; }
+    .len-table th, .len-table td { text-align: left; }
+    .len-table th:nth-child(3), .len-table td:nth-child(3) { text-align: right; white-space: nowrap; font-weight: 600; }
+    .len-table tr[data-k] { cursor: pointer; }
+    .len-table .row-btn { padding: 2px 0; text-align: left; }
+    .status { margin-top: 12px; }
+  </style>
+</head>
+<body>
+  <nav class="sh-topbar" aria-label="Navegación SIMHID">
+    <div class="sh-topbar-in">
+      <a class="sh-brand" href="/" title="Smart Water Network — UTPL"><img src="../assets/swam-logo-full.png" alt="UTPL Smart Water Network" /></a>
+      <a class="sh-back" href="/#simhid">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 12H5M12 19l-7-7 7-7"/></svg>
+        Volver a SIMHID
+      </a>
+      <label class="sh-lang" title="Idioma"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c3 3 3 15 0 18M12 3c-3 3-3 15 0 18"/></svg>
+        <select id="langSel" aria-label="Idioma"><option value="es" lang="es" selected>Español</option><option value="en" lang="en">English</option><option value="pt" lang="pt">Português</option></select>
+      </label>
+    </div>
+  </nav>
+
+  <main class="container">
+    <header class="sh-head">
+      <div>
+        <div class="sh-rule"></div>
+        <p class="sh-eyebrow">SIMHID · Canales abiertos</p>
+        <h1>Salto hidráulico</h1>
+        <p class="sh-lead">Tirantes conjugados (<i>y</i><sub>1</sub>, <i>y</i><sub>2</sub>), pérdida de energía, eficiencia y longitud del salto en canales rectangulares y trapezoidales y en tuberías circulares, por conservación de la fuerza específica (<i>M</i><sub>1</sub> = <i>M</i><sub>2</sub>).</p>
+      </div>
+      <div class="sh-actions">
+        <button type="button" class="btn btn-outline" id="btnReset">Reiniciar</button>
+        <button type="button" class="btn btn-outline" data-export id="btnExportPng"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><path d="M21 15l-5-5L5 21"/></svg>Exportar PNG</button>
+        <button type="button" class="btn btn-outline" data-export id="btnExportCsv"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 10h18M3 15h18M9 4v16"/></svg>Exportar CSV</button>
+      </div>
+    </header>
+
+    <details class="card howto" id="howto" open>
+      <summary>Cómo usar esta herramienta</summary>
+      <div class="howto-body">
+        <div>
+          <h3>Qué calcula</h3>
+          <p>El paso brusco de un flujo rápido y poco profundo (supercrítico) a uno lento y profundo (subcrítico). A partir de un tirante conocido obtiene el otro, porque la fuerza específica es igual antes y después del salto.</p>
+          <div class="eq"><i>M</i> = <i>Q</i>²/(<i>g A</i>) + <i>ȳ A</i>, &nbsp; <i>M</i><sub>1</sub> = <i>M</i><sub>2</sub>, &nbsp; Δ<i>E</i> = <i>E</i><sub>1</sub> − <i>E</i><sub>2</sub></div>
+          <h3>Antes de calcular, prediga</h3>
+          <p>Si se duplica el caudal sin cambiar <i>y</i><sub>1</sub>, ¿el tirante <i>y</i><sub>2</sub> también se duplica?</p>
+        </div>
+        <div>
+          <h3>Pasos</h3>
+          <ol>
+            <li>Elija la forma de la sección en las pestañas.</li>
+            <li>Cargue un caso de ejemplo o ingrese el caudal y la geometría.</li>
+            <li>Indique qué tirante conoce: <i>y</i><sub>1</sub> (antes del salto) o <i>y</i><sub>2</sub> (después).</li>
+            <li>Ingrese ese tirante. Debajo de la casilla se muestran el tirante crítico y el rango válido.</li>
+            <li>Elija la ecuación para la longitud del salto y compárela con las demás en la tabla.</li>
+            <li>Lea el perfil, la tabla y las curvas; expórtelos si los necesita.</li>
+          </ol>
+        </div>
+        <div>
+          <h3>Cómo leer el resultado</h3>
+          <p>En el perfil, la línea de energía baja en el salto: esa caída es Δ<i>E</i>, la energía que disipa la turbulencia. En las curvas, los puntos 1 y 2 están en la misma vertical de <i>M</i>, pero en distinta energía.</p>
+        </div>
+        <div>
+          <h3>Cuándo no se aplica</h3>
+          <p>Canales con pendiente fuerte, expansiones, escalones o dados disipadores, y saltos sumergidos. La longitud es siempre una estimación experimental.</p>
+          <p style="margin-top:6px"><b>Nivel:</b> grado y postgrado. <b>Conocimientos previos:</b> cantidad de movimiento, energía específica, número de Froude.</p>
+        </div>
+      </div>
+    </details>
+
+    <div class="tabs-bar" role="tablist" aria-label="Tipo de sección transversal">
+      <button type="button" class="tab-btn active" role="tab" id="tab-rectangular" aria-controls="results" data-section="rectangular">
+        <svg viewBox="0 0 40 30" fill="none" aria-hidden="true"><path d="M6 4v22h28V4" stroke="#9ca3af" stroke-width="2.5"/><rect x="7" y="14" width="26" height="11" fill="rgba(47,111,159,0.25)"/><line x1="6" y1="14" x2="34" y2="14" stroke="#2f6f9f" stroke-width="2"/></svg>
+        <div><span class="tab-title">Rectangular</span><span class="tab-sub">Ancho de solera <i>b</i></span></div>
+      </button>
+      <button type="button" class="tab-btn" role="tab" id="tab-trapezoidal" aria-controls="results" data-section="trapezoidal">
+        <svg viewBox="0 0 40 30" fill="none" aria-hidden="true"><path d="M3 4l8 22h18l8-22" stroke="#9ca3af" stroke-width="2.5"/><polygon points="7,14 11,25 29,25 33,14" fill="rgba(47,111,159,0.25)"/><line x1="7" y1="14" x2="33" y2="14" stroke="#2f6f9f" stroke-width="2"/></svg>
+        <div><span class="tab-title">Trapezoidal</span><span class="tab-sub">Ancho <i>b</i> y talud <i>z</i></span></div>
+      </button>
+      <button type="button" class="tab-btn" role="tab" id="tab-circular" aria-controls="results" data-section="circular">
+        <svg viewBox="0 0 40 30" fill="none" aria-hidden="true"><circle cx="20" cy="15" r="12" stroke="#9ca3af" stroke-width="2.2"/><path d="M8 15a12 12 0 0 0 24 0Z" fill="rgba(47,111,159,0.25)"/><line x1="8" y1="15" x2="32" y2="15" stroke="#2f6f9f" stroke-width="2"/></svg>
+        <div><span class="tab-title">Circular</span><span class="tab-sub">Diámetro interno <i>D</i></span></div>
+      </button>
+    </div>
+
+    <div class="main-grid">
+      <!-- PANEL DE CONTROLES -->
+      <div id="inputs">
+        <div class="card">
+          <div class="card-title"><h2>Caudal y geometría</h2></div>
+          <div class="control-group">
+            <label class="control-label" for="caseSel" data-help="caso"><span>Caso de ejemplo</span></label>
+            <select id="caseSel"></select>
+          </div>
+          <div class="control-group">
+            <label class="control-label" for="qNum" data-help="Q"><span>Caudal (<i>Q</i>)</span><span class="sub">m³/s</span></label>
+            <div class="input-row"><input type="range" id="qRange" min="0.05" max="10" step="0.05" value="1.5" /><input type="number" id="qNum" min="0.01" max="100" step="0.05" value="1.50" data-name="Caudal" data-unit="m³/s" /></div>
+          </div>
+          <div class="control-group" id="groupB">
+            <label class="control-label" for="bNum" data-help="b"><span>Ancho de solera (<i>b</i>)</span><span class="sub">m</span></label>
+            <div class="input-row"><input type="range" id="bRange" min="0.2" max="6" step="0.1" value="1" /><input type="number" id="bNum" min="0.2" max="20" step="0.1" value="1.00" data-name="Ancho de solera" data-unit="m" /></div>
+          </div>
+          <div class="control-group" id="groupZ">
+            <label class="control-label" for="zSel" data-help="z"><span>Talud (<i>z</i>)</span><span class="sub">H : V</span></label>
+            <div class="input-row"><select id="zSel"></select><input type="number" id="zNum" min="0.05" max="4" step="0.05" value="0.40" data-name="Talud z" /></div>
+          </div>
+          <div class="control-group" id="groupD">
+            <label class="control-label" for="dSel" data-help="D"><span>Diámetro interno (<i>D</i>)</span><span class="sub">m</span></label>
+            <div class="input-row"><select id="dSel"></select><input type="number" id="dNum" min="0.2" max="5" step="0.05" value="1.50" data-name="Diámetro interno" data-unit="m" /></div>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-title"><h2>Tirante conocido</h2><span class="badge" id="ycBadge">—</span></div>
+          <div class="control-group">
+            <label class="control-label" for="knownSel" data-help="known"><span>Dato conocido</span></label>
+            <select id="knownSel">
+              <option value="y1" selected>y₁: supercrítico, antes del salto</option>
+              <option value="y2">y₂: subcrítico, después del salto</option>
+            </select>
+          </div>
+          <div class="control-group">
+            <label class="control-label" for="yNum" data-help="y"><span id="yLabel"></span><span class="sub">m</span></label>
+            <div class="input-row"><input type="range" id="yRange" min="0.01" max="1" step="0.001" value="0.2" /><input type="number" id="yNum" min="0.01" max="1" step="0.01" value="0.200" data-name="Tirante" data-unit="m" /></div>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-title"><h2>Longitud, agua y gravedad</h2></div>
+          <div class="control-group">
+            <label class="control-label" for="lenSel" data-help="len"><span>Longitud del salto (<i>L</i>)</span></label>
+            <select id="lenSel"></select>
+          </div>
+          <div class="control-group" id="groupK">
+            <label class="control-label" for="kNum" data-help="K"><span>Coeficiente <i>K</i></span><span class="sub"><i>L</i> = <i>K</i>(<i>y</i><sub>2</sub> − <i>y</i><sub>1</sub>)</span></label>
+            <input type="number" id="kNum" min="3" max="25" step="0.1" value="6.0" data-name="Coeficiente K de longitud" />
+          </div>
+          <div class="control-group">
+            <label class="control-label" for="tempSel" data-help="temp"><span>Agua</span></label>
+            <select id="tempSel"></select>
+          </div>
+          <div class="control-group">
+            <label class="control-label" for="gSel" data-help="g"><span>Gravedad (<i>g</i>)</span><span class="sub">m/s²</span></label>
+            <div class="input-row"><select id="gSel"><option value="9.81" selected>9.81 (convencional)</option><option value="9.78">9.78 (zona ecuatorial)</option><option value="otro">Otro valor</option></select><input type="number" id="gNum" min="9.76" max="9.84" step="0.01" value="9.81" data-name="Gravedad" data-unit="m/s²" /></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- RESULTADOS -->
+      <div id="results" class="results-wrap" role="tabpanel" aria-label="Resultados">
+        <div id="noResult" class="no-result" role="status" hidden></div>
+        <div class="card">
+          <div class="card-title">
+            <h2 id="profTitle">Perfil del salto</h2>
+            <span class="badge is-key" id="classBadge">—</span>
+            <button type="button" class="btn-fig" id="btnPlay">Pausar animación</button>
+          </div>
+          <div class="fig-scroll" tabindex="0" role="group" aria-label="Figura del perfil del salto">
+            <svg id="profileSvg" viewBox="0 0 900 436" font-family="Inter, Segoe UI, Arial, sans-serif" role="img" aria-label="Perfil longitudinal del salto hidráulico con tirantes, tirante crítico y línea de energía"></svg>
+          </div>
+          <div class="legend-bar" id="profLegend"></div>
+
+          <div class="kpi-grid kpis" style="margin-top:14px">
+            <div class="kpi-card"><div class="kpi-title"><span>Tirante <i>y</i><sub>1</sub></span><span>m</span></div><div class="kpi-value" id="kY1"></div><div class="kpi-sub" id="sY1"></div></div>
+            <div class="kpi-card"><div class="kpi-title"><span id="tY2"></span><span>m</span></div><div class="kpi-value" id="kY2"></div><div class="kpi-sub" id="sY2"></div></div>
+            <div class="kpi-card"><div class="kpi-title"><span>Altura del salto Δ<i>y</i></span><span>m</span></div><div class="kpi-value" id="kDy"></div><div class="kpi-sub" id="sDy"></div></div>
+            <div class="kpi-card kpi-key"><div class="kpi-title"><span>Pérdida de energía Δ<i>E</i></span><span>m</span></div><div class="kpi-value" id="kDE"></div><div class="kpi-sub" id="sDE"></div></div>
+            <div class="kpi-card"><div class="kpi-title"><span>Eficiencia <i>η</i> = <i>E</i><sub>2</sub>/<i>E</i><sub>1</sub></span><span>%</span></div><div class="kpi-value" id="kEf"></div><div class="kpi-sub" id="sEf"></div></div>
+            <div class="kpi-card"><div class="kpi-title"><span>Longitud del salto <i>L</i></span><span>m</span></div><div class="kpi-value" id="kL"></div><div class="kpi-sub" id="sL"></div></div>
+          </div>
+          <div class="status" id="classBox" role="status"><span class="dot" aria-hidden="true"></span><span class="status-text" id="classText"></span></div>
+          <div class="notices" id="notices" role="status" hidden><strong>Avisos</strong><ul></ul></div>
+        </div>
+
+        <div class="card">
+          <div class="card-title"><h2>Secciones transversales</h2></div>
+          <div class="fig-scroll" tabindex="0" role="group" aria-label="Figura de las secciones transversales">
+            <svg id="crossSvg" viewBox="0 0 900 384" font-family="Inter, Segoe UI, Arial, sans-serif" role="img" aria-label="Secciones transversales antes y después del salto, a la misma escala"></svg>
+          </div>
+          <div class="legend-bar" id="crossLegend"></div>
+        </div>
+
+        <div class="card">
+          <div class="card-title"><h2>Resultados por sección</h2><span class="card-hint" id="mCheck"></span></div>
+          <div class="table-wrap" tabindex="0" role="group" aria-label="Tabla de resultados">
+            <table class="res-table"><thead><tr><th>Parámetro</th><th>Sección 1 (supercrítica)</th><th>Crítica</th><th>Sección 2 (subcrítica)</th></tr></thead><tbody id="resBody"></tbody></table>
+          </div>
+          <p class="list-note" id="extraNote"></p>
+        </div>
+
+        <div class="card">
+          <div class="card-title"><h2>Longitud del salto según cada ecuación</h2><span class="card-hint">Pulse una fila para usarla</span></div>
+          <div class="table-wrap" tabindex="0" role="group" aria-label="Comparación de ecuaciones de longitud">
+            <table class="res-table len-table"><thead><tr><th>Autor</th><th>Ecuación</th><th><i>L</i> (m)</th><th>Aplicación</th></tr></thead><tbody id="lenBody"></tbody></table>
+          </div>
+          <p class="list-note" id="lenNote"></p>
+        </div>
+
+        <div class="card">
+          <div class="card-title"><h2>Energía y fuerza específicas</h2></div>
+          <div class="fig-scroll" tabindex="0" role="group" aria-label="Figura de las curvas de energía y fuerza específicas">
+            <svg id="curveSvg" viewBox="0 0 900 372" font-family="Inter, Segoe UI, Arial, sans-serif" role="img" aria-label="Curvas de energía específica y de fuerza específica en función del tirante"></svg>
+          </div>
+          <div class="legend-bar" id="curveLegend"></div>
+          <p class="list-note">El salto conserva la fuerza específica: los puntos 1 y 2 quedan en la misma vertical de la curva <i>M</i>. En la curva <i>E</i>, la distancia horizontal entre ellos es la pérdida Δ<i>E</i>.</p>
+        </div>
+      </div>
+    </div>
+
+    <section class="card doc-block" aria-labelledby="supTitle">
+      <div class="card-title"><h2 id="supTitle">Ecuaciones, supuestos y bibliografía</h2></div>
+      <div class="doc-grid">
+        <div>
+          <h3>Tirantes conjugados</h3>
+          <div class="eq"><i>Q</i>²/(<i>g A</i><sub>1</sub>) + <i>ȳ</i><sub>1</sub><i>A</i><sub>1</sub> = <i>Q</i>²/(<i>g A</i><sub>2</sub>) + <i>ȳ</i><sub>2</sub><i>A</i><sub>2</sub></div>
+          <p><i>ȳ</i> es la profundidad del centroide del área mojada. En la rectangular, la ecuación se reduce a la de Bélanger:</p>
+          <div class="eq"><i>y</i><sub>2</sub>/<i>y</i><sub>1</sub> = ½ (√(1 + 8 <i>Fr</i><sub>1</sub>²) − 1)</div>
+          <p>En la trapezoidal y la circular se resuelve por bisección. El tirante crítico cumple <i>Q</i>² <i>T</i> = <i>g A</i>³.</p>
+        </div>
+        <div>
+          <h3>Circular con salida a presión</h3>
+          <p>Si <i>M</i><sub>1</sub> es mayor que la que admite el tubo a superficie libre, el salto llena la tubería. Aguas abajo se obtiene la altura piezométrica <i>h</i><sub>2</sub>, medida desde el fondo:</p>
+          <div class="eq"><i>M</i><sub>1</sub> = <i>Q</i>²/(<i>g A</i><sub>0</sub>) + <i>A</i><sub>0</sub>(<i>h</i><sub>2</sub> − <i>D</i>/2)</div>
+          <p>En ese caso, para la longitud solo se aplica la ecuación de la FHWA.</p>
+        </div>
+        <div>
+          <h3>Longitud del salto</h3>
+          <p>No hay una ecuación única: todas son ajustes a ensayos. La tabla de resultados las compara para el mismo caso.</p>
+          <ul style="margin-top:6px">
+            <li><b>Rectangular:</b> Safraniets, Pavlovski, Smetana, Bradley y Peterka, y la tabla del USBR, con <i>L</i>/<i>y</i><sub>2</sub> según <i>Fr</i><sub>1</sub>: 1.7 → 4.00; 2 → 4.35; 2.5 → 4.85; 3 → 5.28; 3.5 → 5.55; 4 → 5.80; 5 → 6.00; 6 → 6.10; 8 → 6.12; 10 → 6.10; 13 → 6.00; 17 → 5.80; 19 → 5.60.</li>
+            <li><b>Trapezoidal:</b> Sienchin, con <i>A</i> según el talud <i>z</i>: 0 → 5; 0.5 → 7.9; 0.75 → 9.2; 1 → 10.6; 1.25 → 12.6; 1.5 → 15.</li>
+            <li><b>Circular:</b> FHWA, única con ecuación para salida a presión; Stahl y Hager, con ensayos en un tubo de 240 mm, donde <i>F</i><sub>1</sub> = <i>Q</i>/√(<i>g D y</i><sub>1</sub><sup>4</sup>); y Hager para tubería horizontal. La de Smetana es solo una aproximación.</li>
+            <li>En las tablas se interpola linealmente. Fuera de sus límites no se da resultado.</li>
+          </ul>
+          <p style="margin-top:6px"><b>Rodillo</b> (rectangular): <i>L<sub>r</sub></i> = <i>y</i><sub>1</sub>[160 tanh(<i>Fr</i><sub>1</sub>/20) − 12] si <i>y</i><sub>1</sub>/<i>b</i> &lt; 0.1, y <i>y</i><sub>1</sub>[100 tanh(<i>Fr</i><sub>1</sub>/12.5) − 12] si 0.1 ≤ <i>y</i><sub>1</sub>/<i>b</i> &lt; 0.7. Es la zona de remolino superficial, más corta que el salto.</p>
+        </div>
+        <div>
+          <h3>Supuestos</h3>
+          <ul>
+            <li>Flujo permanente en un canal prismático y horizontal.</li>
+            <li>Sin fricción en las paredes dentro del salto.</li>
+            <li>Presión hidrostática y velocidad uniforme en las secciones 1 y 2.</li>
+            <li>Agua sin aire incorporado.</li>
+            <li>La clasificación por <i>Fr</i><sub>1</sub> se definió para canales rectangulares; en las otras secciones es orientativa.</li>
+          </ul>
+          <h3 style="margin-top:12px">Para interpretar</h3>
+          <ul>
+            <li><b>Grado:</b> ¿por qué se conserva la fuerza específica y no la energía?</li>
+            <li><b>Postgrado:</b> con el mismo <i>Q</i> y <i>y</i><sub>1</sub>, ¿cómo cambia <i>y</i><sub>2</sub> al aumentar el talud?</li>
+          </ul>
+        </div>
+        <div class="wide">
+          <h3>Referencias</h3>
+          <ul>
+            <li>Villón, M. <i>Hidráulica de canales</i>. Capítulo 4, longitud del resalto (Pavlovski, Sienchin y tabla del USBR).</li>
+            <li>Chow, V. T. <i>Hidráulica de canales abiertos</i>. Clasificación del resalto por número de Froude.</li>
+            <li>Bradley, J. N. y Peterka, A. J. (1957). The hydraulic design of stilling basins. <i>Journal of the Hydraulics Division</i>, ASCE, 83(5).</li>
+            <li>Hager, W. H. (1992). <i>Energy dissipators and hydraulic jump</i>. Kluwer.</li>
+            <li>Hager, W. H., Bremen, R. y Kawagoshi, N. (1990). <a href="https://doi.org/10.1080/00221689009499048">Classical hydraulic jump: length of roller</a>. <i>Journal of Hydraulic Research</i>, 28(5).</li>
+            <li>Stahl, H. y Hager, W. H. (1999). <a href="https://doi.org/10.1139/l98-068">Hydraulic jump in circular pipes</a>. <i>Canadian Journal of Civil Engineering</i>, 26, 368–373.</li>
+            <li>FHWA (2006). <a href="https://www.fhwa.dot.gov/engineering/hydraulics/pubs/06086/hec14ch06.cfm">Hydraulic design of energy dissipators for culverts and channels</a>. HEC-14, 3.ª ed., capítulo 6. La recta 10 <i>Fr</i><sub>1</sub> aproxima su figura 6.8.</li>
+            <li>Hager, W. H. (2010). <i>Wastewater hydraulics: theory and practice</i>. Springer. Ecuación citada por Wang y Li (2018).</li>
+            <li>Montaño, L., Saldarriaga, J. y Páez, D. <a href="https://pavcowavin.com.co/downloadCatedra/1472">Estudio del comportamiento de resaltos hidráulicos en tuberías fluyendo parcialmente llenas</a>. XII Simposio Iberoamericano. Recoge las ecuaciones de Stahl y Hager y de la FHWA.</li>
+            <li>Wang, Y. y Li, S. (2018). <a href="https://doi.org/10.3390/w10111674">Hydraulic jump and resultant flow choking in a circular sewer pipe of steep slope</a>. <i>Water</i>, 10(11), 1674.</li>
+          </ul>
+        </div>
+      </div>
+    </section>
+
+    <footer class="sh-foot"></footer>
+  </main>
+  <script src="i18n.js?v=1.2.0"></script>
+  <script src="../assets/simhid.js?v=1.2.0"></script>
+  <script>
+    (function () {
+      const { $, f, html, svg: rich, bisect, niceStep } = SIMHID;
+      const TOOL = $t("Salto hidráulico");
+      const NAME = { rectangular: $t("rectangular"), trapezoidal: "trapezoidal", circular: "circular" };
+      const C = { water: "#2f6f9f", ink: "#111827", yc: "#d99a00", le: "#b5523b", struct: "#374151", soft: "#9ca3af", green: "#3f8f6b" };
+
+      const CASES = {
+        r1: { t: $t("Rectangular: Q = 1.5, b = 1, y₁ = 0.20"), sec: "rectangular", Q: 1.5, b: 1, y: 0.2 },
+        t1: { t: "Trapezoidal: Q = 2.5, b = 1, z = 0.4, y₁ = 0.40", sec: "trapezoidal", Q: 2.5, b: 1, z: 0.4, y: 0.4 },
+        c1: { t: "Circular: Q = 1.5, D = 1.5, y₁ = 0.35", sec: "circular", Q: 1.5, D: 1.5, y: 0.35 },
+        c2: { t: "Circular: Q = 0.8, D = 1, y₁ = 0.28", sec: "circular", Q: 0.8, D: 1, y: 0.28 },
+        c3: { t: $t("Circular, sale a presión: Q = 1.2, D = 1, y₁ = 0.30"), sec: "circular", Q: 1.2, D: 1, y: 0.3 }
+      };
+      const FIRST = { rectangular: "r1", trapezoidal: "t1", circular: "c1" };
+      const LIST_Z = [0.25, 0.4, 0.5, 0.75, 1, 1.25, 1.5, 2];
+      const LIST_D = [0.3, 0.4, 0.5, 0.6, 0.8, 1, 1.2, 1.5, 1.8, 2, 2.5, 3];
+      const RHO = { conv: [$t("Convencional (ρ = 1000 kg/m³)"), 1000], 10: ["10 °C (ρ = 999.7 kg/m³)", 999.7], 15: ["15 °C (ρ = 999.1 kg/m³)", 999.1], 20: ["20 °C (ρ = 998.2 kg/m³)", 998.2], 25: ["25 °C (ρ = 997.0 kg/m³)", 997] };
+      // Ecuaciones de longitud del salto. «s»: secciones en las que se ofrecen. «fn» devuelve L en metros,
+      // null si no se aplica, o [mínimo, máximo] cuando la fuente da un rango (solo en la tabla comparativa).
+      // «ok» indica si el caso está dentro del campo de aplicación. Para añadir otra, basta una línea más.
+      const NOFREE = $t("Solo a superficie libre");
+      const LENGTHS = {
+        sien: { t: "Sienchin", e: $t("L = A (y_{2} − y_{1}), A según z"), s: ["rectangular", "trapezoidal"], fn: (c) => (sienK(c.z) === null ? null : sienK(c.z) * c.dy), v: (c) => (sienK(c.z) === null ? $t("Tabla hasta z = 1.5") : `A = ${f(sienK(c.z), 2)}`) },
+        safr: { t: "Safraniets", e: "L = 4.5 y_{2}", s: ["rectangular"], fn: (c) => 4.5 * c.y2, v: () => $t("Canal rectangular") },
+        pavl: { t: "Pavlovski", e: "L = 2.5 (1.9 y_{2} − y_{1})", s: ["rectangular"], fn: (c) => 2.5 * (1.9 * c.y2 - c.y1), v: () => $t("Canal rectangular") },
+        fhwa: { t: "FHWA, HEC-14 (2006)", e: $t("L = 10 Fr_{1} y_{1} si y_{2} < D; L = 7 (y_{2} − y_{1}) si sale lleno"), s: ["circular"], fn: (c) => (c.full ? 7 * c.dy : 10 * c.Fr * c.y1), v: (c) => (c.full ? $t("Salida a presión") : $t("Tubería circular, y_{2} < D")) },
+        stah: { t: $t("Stahl y Hager (1999)"), e: "L_{a} = 4 F_{1}^{1/2} y_{2}", s: ["circular"], fn: (c) => (c.full ? null : 4 * Math.sqrt(c.F1) * c.y2), v: (c) => (c.full ? NOFREE : $t("Tubería circular; longitud con aire")) },
+        hag: { t: "Hager (2010)", e: "L = 3.8 y_{1} e^{1.5 y₁/D} (Fr_{1} − 1)", s: ["circular"], fn: (c) => (c.full ? null : 3.8 * c.y1 * Math.exp((1.5 * c.y1) / c.D) * (c.Fr - 1)), v: (c) => (c.full ? NOFREE : $t("Tubería circular horizontal")) },
+        smet: { t: "Smetana", e: "L = 6 (y_{2} − y_{1})", s: ["rectangular", "circular"], fn: (c) => (c.full ? null : 6 * c.dy), v: (c) => (c.full ? NOFREE : c.D ? $t("De canal rectangular: aproximación") : $t("Canal rectangular")) },
+        usbr: { t: $t("U.S. Bureau of Reclamation (tabla)"), e: $t("L = (L/y_{2}) y_{2}, según Fr_{1}"), s: ["rectangular"], fn: (c) => (usbr(c.Fr) === null ? null : usbr(c.Fr) * c.y2), v: (c) => (usbr(c.Fr) === null ? $t("Tabla: 1.7 ≤ Fr_{1} ≤ 19") : `L/y_{2} = ${f(usbr(c.Fr), 2)}`) },
+        pet: { t: $t("Bradley y Peterka (ajuste de Hager)"), e: "L = 220 y_{1} tanh[(Fr_{1} − 1)/22]", s: ["rectangular"], fn: (c) => 220 * c.y1 * Math.tanh((c.Fr - 1) / 22), v: () => $t("Canal rectangular") },
+        r1: { t: $t("Rango empírico"), e: $t("L = (4.3 a 5.2) y_{2}"), s: ["rectangular"], range: 1, fn: (c) => [4.3 * c.y2, 5.2 * c.y2], v: () => $t("Orientativo") },
+        r2: { t: $t("Rango empírico"), e: $t("L = (3 a 6)(y_{2} − y_{1})"), s: ["rectangular"], range: 1, fn: (c) => [3 * c.dy, 6 * c.dy], v: () => $t("Orientativo") },
+        r3: { t: $t("Rango empírico"), e: $t("L = (5 a 7)(y_{2} − y_{1})"), s: ["rectangular"], range: 1, fn: (c) => [5 * c.dy, 7 * c.dy], v: () => $t("Orientativo") },
+        k: { t: $t("Otro coeficiente K"), e: "L = K (y_{2} − y_{1})", s: ["rectangular", "trapezoidal", "circular"], fn: (c) => c.K * c.dy, v: () => $t("Elegido por el usuario") }
+      };
+      const USBR = [[1.7, 4], [2, 4.35], [2.5, 4.85], [3, 5.28], [3.5, 5.55], [4, 5.8], [5, 6], [6, 6.1], [8, 6.12], [10, 6.1], [13, 6], [17, 5.8], [19, 5.6]];
+      const SIEN = [[0, 5], [0.5, 7.9], [0.75, 9.2], [1, 10.6], [1.25, 12.6], [1.5, 15]];
+
+      const HELP = {
+        caso: { n: $t("Caso de ejemplo."), d: $t("Carga todos los datos de un caso ya comprobado. Al cambiar cualquier dato, la lista pasa a «Datos propios».") },
+        Q: { n: $t("Caudal (Q)."), d: $t("Caudal que circula por el canal o la tubería."), u: "m³/s", r: "0.01 a 100" },
+        b: { n: $t("Ancho de solera (b)."), d: $t("Ancho del fondo del canal."), u: "m", r: "0.2 a 20" },
+        z: { n: $t("Talud (z)."), d: $t("Avance horizontal del costado por cada metro de altura (z : 1). Elija «Otro valor» para escribirlo."), r: "0.05 a 4" },
+        D: { n: $t("Diámetro interno (D)."), d: $t("Diámetro libre de la tubería. Elija «Otro valor» para escribirlo."), u: "m", r: "0.2 a 5" },
+        known: { n: $t("Dato conocido."), d: $t("Con y_{1} se calcula y_{2}, y al revés. Al cambiar de opción se conserva el mismo salto.") },
+        y: { n: $t("Tirante conocido."), d: $t("Profundidad del agua. y_{1} debe ser menor que el tirante crítico y_{c}; y_{2} debe ser mayor."), u: "m" },
+        len: { n: $t("Longitud del salto (L)."), d: $t("Se estima con ecuaciones experimentales. La lista muestra las que corresponden a la sección elegida, y una tabla las compara.") },
+        K: { n: $t("Coeficiente K."), d: $t("Valor propio o de otra fuente para L = K(y_{2} − y_{1})."), r: "3 a 25" },
+        temp: { n: $t("Agua."), d: $t("Fija la densidad ρ, que solo interviene en la potencia disipada P = ρ g Q ΔE.") },
+        g: { n: $t("Gravedad (g)."), d: $t("9.81 es el valor convencional. En la zona ecuatorial, a nivel del mar, es cercana a 9.78."), u: "m/s²", r: "9.76 a 9.84" }
+      };
+
+      /* ---------- Hidráulica ---------- */
+      // p = { sec, Q, b, z, D, g }. En la circular, un «tirante» mayor que D es altura piezométrica (tubo lleno).
+      function props(p, y) {
+        let A, T, P, I, th = null;
+        const full = p.sec === "circular" && y >= p.D;
+        if (p.sec === "circular") {
+          th = full ? 2 * Math.PI : 2 * Math.acos(1 - (2 * y) / p.D);
+          const h = th / 2, s = Math.sin(h);
+          A = (p.D * p.D / 8) * (th - Math.sin(th));
+          T = full ? 0 : p.D * s;
+          P = p.D * h;
+          // Primer momento del área respecto a la superficie (o a la línea piezométrica, a tubo lleno)
+          I = full ? A * (y - p.D / 2) : (Math.pow(p.D, 3) / 24) * (3 * s - Math.pow(s, 3) - 3 * h * Math.cos(h));
+        } else {
+          const z = p.sec === "trapezoidal" ? p.z : 0;
+          A = (p.b + z * y) * y;
+          T = p.b + 2 * z * y;
+          P = p.b + 2 * y * Math.sqrt(1 + z * z);
+          I = (p.b * y * y) / 2 + (z * y * y * y) / 3;
+        }
+        const V = p.Q / A;
+        return { y, full, A, T, P, R: A / P, I, th, V, E: y + (V * V) / (2 * p.g), M: (p.Q * p.Q) / (p.g * A) + I, Fr: full ? NaN : V / Math.sqrt((p.g * A) / T) };
+      }
+      function critical(p) {
+        const fn = (y) => { const h = props(p, y); return Math.pow(h.A, 3) / h.T; };
+        let hi = p.sec === "circular" ? p.D * (1 - 1e-9) : 1;
+        const target = (p.Q * p.Q) / p.g;
+        if (p.sec !== "circular") while (fn(hi) < target) hi *= 2;
+        return bisect(fn, target, 0, hi);
+      }
+      function sequentHigh(p, y1, yc) {
+        const M = props(p, y1).M;
+        if (p.sec === "circular") {
+          const F = props(p, p.D);
+          if (M >= F.M) return p.D / 2 + (M - (p.Q * p.Q) / (p.g * F.A)) / F.A;
+          return bisect((y) => props(p, y).M, M, yc, p.D);
+        }
+        let hi = 2 * yc;
+        while (props(p, hi).M < M) hi *= 2;
+        return bisect((y) => props(p, y).M, M, yc, hi);
+      }
+      const sequentLow = (p, y2, yc) => bisect((y) => -props(p, y).M, -props(p, y2).M, yc * 1e-4, yc);
+
+      // Interpolación lineal en una tabla; fuera de sus límites no se extrapola
+      function table(tab, x) {
+        if (x < tab[0][0] || x > tab[tab.length - 1][0]) return null;
+        const i = Math.max(1, tab.findIndex((q) => x <= q[0]));
+        const [a, ka] = tab[i - 1], [b, kb] = tab[i];
+        return ka + ((kb - ka) * (x - a)) / (b - a);
+      }
+      const sienK = (z) => table(SIEN, z), usbr = (Fr) => table(USBR, Fr);
+      function lengths(p, s1, s2, K) {
+        const circ = p.sec === "circular";
+        const c = { y1: s1.y, y2: s2.y, dy: s2.y - s1.y, Fr: s1.Fr, z: p.sec === "trapezoidal" ? p.z : 0, D: circ ? p.D : 0, full: s2.full, K, F1: circ ? p.Q / Math.sqrt(p.g * p.D * Math.pow(s1.y, 4)) : 0 };
+        return Object.entries(LENGTHS).filter(([k, l]) => l.s.includes(p.sec) && (k !== "k" || K)).map(([k, l]) => ({ k, t: l.t, e: l.e, range: l.range, L: l.fn(c), v: l.v(c) }));
+      }
+      function roller(p, s1) {
+        const w = s1.y / p.b;
+        if (p.sec !== "rectangular" || w >= 0.7) return null;
+        const L = s1.y * (w < 0.1 ? 160 * Math.tanh(s1.Fr / 20) - 12 : 100 * Math.tanh(s1.Fr / 12.5) - 12);
+        return L > 0 ? L : null;
+      }
+      function classify(Fr) {
+        if (Fr <= 1.7) return [$t("Ondular"), "1 < Fr_{1} ≤ 1.7", $t("ondas en la superficie, sin remolino definido y con muy poca disipación")];
+        if (Fr <= 2.5) return [$t("Débil"), "1.7 < Fr_{1} ≤ 2.5", $t("pequeños remolinos y superficie lisa aguas abajo; disipación baja")];
+        if (Fr <= 4.5) return [$t("Oscilante"), "2.5 < Fr_{1} ≤ 4.5", $t("el chorro oscila y genera ondas que avanzan aguas abajo; conviene evitarlo en disipadores")];
+        if (Fr <= 9) return [$t("Estable"), "4.5 < Fr_{1} ≤ 9", $t("salto bien formado y poco sensible al nivel de aguas abajo; es el rango preferido para disipadores")];
+        return [$t("Fuerte"), "Fr_{1} > 9", $t("disipación alta, con superficie muy agitada y riesgo de erosión")];
+      }
+
+      /* ---------- Entradas ---------- */
+      let sec = "rectangular", S = null, loading = false;
+      const memo = {}; // datos de cada pestaña
+
+      const opts = (list, sel) => list.map(([v, t]) => `<option value="${v}"${String(v) === String(sel) ? " selected" : ""}>${t}</option>`).join("");
+      function fillLists() {
+        $("caseSel").innerHTML = opts([...Object.entries(CASES).map(([k, c]) => [k, c.t]), ["", $t("Datos propios")]], "r1");
+        $("zSel").innerHTML = opts([...LIST_Z.map((z) => [z, `${z} : 1`]), ["otro", $t("Otro valor")]], 0.4);
+        $("dSel").innerHTML = opts([...LIST_D.map((d) => [d, `${d.toFixed(2)} m`]), ["otro", $t("Otro valor")]], 1.5);
+        $("tempSel").innerHTML = opts([["conv", RHO.conv[0]], ...["10", "15", "20", "25"].map((k) => [k, RHO[k][0]])], "conv");
+      }
+      function setList(selId, numId, v, d) {
+        const s = $(selId), hit = Array.from(s.options).find((o) => parseFloat(o.value) === v);
+        s.value = hit ? hit.value : "otro";
+        $(numId).value = v.toFixed(d);
+        SIMHID.lock(numId, !!hit);
+      }
+      function setPair(r, n, v, d) { $(n).value = v.toFixed(d); $(r).value = v; }
+      function loadCase(k) {
+        const c = CASES[k];
+        loading = true;
+        setPair("qRange", "qNum", c.Q, 2);
+        if (c.b) setPair("bRange", "bNum", c.b, 2);
+        if (c.z) setList("zSel", "zNum", c.z, 2);
+        if (c.D) setList("dSel", "dNum", c.D, 2);
+        $("knownSel").value = "y1";
+        $("yNum").value = c.y.toFixed(3);
+        $("caseSel").value = k;
+        loading = false;
+      }
+      function setupSection(s) {
+        sec = s;
+        $("groupB").hidden = s === "circular";
+        $("groupZ").hidden = s !== "trapezoidal";
+        $("groupD").hidden = s !== "circular";
+        const keep = $("lenSel").value, list = Object.entries(LENGTHS).filter(([, l]) => l.s.includes(s));
+        $("lenSel").innerHTML = opts(list.filter(([, l]) => !l.range).map(([k, l]) => [k, l.t]), list.some(([k]) => k === keep) && keep !== "sien" ? keep : list[0][0]);
+      }
+      const FIELDS = ["qNum", "bNum", "zNum", "dNum", "knownSel", "yNum", "caseSel"];
+      function goSection(s) {
+        if (s !== sec) memo[sec] = FIELDS.map((id) => $(id).value);
+        setupSection(s);
+        if (memo[s]) {
+          const m = memo[s];
+          FIELDS.forEach((id, i) => { $(id).value = m[i]; });
+          $("qRange").value = $("qNum").value; $("bRange").value = $("bNum").value;
+          if (+$("zNum").value > 0) setList("zSel", "zNum", +$("zNum").value, 2);
+          if (+$("dNum").value > 0) setList("dSel", "dNum", +$("dNum").value, 2);
+        } else loadCase(FIRST[s]);
+        calculate();
+      }
+      const own = () => { if (!loading) $("caseSel").value = ""; calculate(); };
+
+      // Rango válido del tirante conocido; depende del tirante crítico
+      function yBounds(p, yc) {
+        const y1 = $("knownSel").value === "y1";
+        const dn = (x) => Math.floor(x * 1000) / 1000, up = (x) => Math.ceil(x * 1000) / 1000;
+        let lo = y1 ? Math.min(0.01, dn(yc * 0.5)) : up(yc * 1.01);
+        let hi = y1 ? dn(yc * 0.99) : p.sec === "circular" ? dn(p.D * 0.985) : up(yc * 8);
+        if (lo < 0.001) lo = 0.001;
+        const n = $("yNum"), r = $("yRange");
+        n.min = lo; n.max = hi; r.min = lo; r.max = hi;
+        n.dataset.name = y1 ? $t("Tirante y₁") : $t("Tirante y₂");
+        n.dataset.fix = y1 ? $t("Antes del salto el tirante debe ser menor que el crítico ({0} m).", f(yc, 3)) : p.sec === "circular" ? $t("Después del salto debe ser mayor que el crítico ({0} m) y menor que D. Si el tubo sale lleno, parta de y₁.", f(yc, 3)) : $t("Después del salto el tirante debe ser mayor que el crítico ({0} m).", f(yc, 3));
+        $("yNum-rng").textContent = $t("Rango: {0} a {1} (crítico: {2})", SIMHID.trim(lo), SIMHID.trim(hi), f(yc, 3));
+        n.setAttribute("aria-label", n.dataset.name + $t(", en {0}", "m"));
+        r.setAttribute("aria-label", $t("{0} (deslizador)", n.dataset.name));
+        const v = parseFloat(n.value);
+        if (isFinite(v)) r.value = v;
+        return hi > lo;
+      }
+
+      function calculate() {
+        const mode = $("knownSel").value;
+        $("yLabel").innerHTML = html($t("Tirante conocido (y_{{0}})", mode === "y1" ? 1 : 2));
+        $("groupK").hidden = $("lenSel").value !== "k";
+        const ids = ["qNum", "gNum"];
+        if (sec === "circular") ids.push("dNum"); else ids.push("bNum");
+        if (sec === "trapezoidal") ids.push("zNum");
+        if ($("lenSel").value === "k") ids.push("kNum");
+        const { v, errors } = SIMHID.read(ids);
+        if (errors.length) { S = null; SIMHID.clearMsg(["yNum"]); $("ycBadge").textContent = "—"; SIMHID.block(errors); return; }
+        const p = { sec, Q: v.qNum, b: v.bNum, z: v.zNum, D: v.dNum, g: v.gNum };
+        const yc = critical(p);
+        $("ycBadge").innerHTML = html(`y_{c} = ${f(yc, 3)} m`);
+        if (sec === "circular" && yc > 0.98 * p.D) {
+          S = null; SIMHID.clearMsg(["yNum"]);
+          SIMHID.block([$t("El caudal es demasiado alto para este diámetro: el tirante crítico ({0} m) casi llena el tubo y no puede formarse un flujo supercrítico estable. Aumente D o reduzca Q.", f(yc, 3))]);
+          return;
+        }
+        yBounds(p, yc);
+        const r = SIMHID.read(["yNum"]);
+        if (r.errors.length) { S = null; SIMHID.block(r.errors); return; }
+        const y = r.v.yNum;
+        const y1 = mode === "y1" ? y : sequentLow(p, y, yc);
+        const y2 = mode === "y1" ? sequentHigh(p, y, yc) : y;
+        const s1 = props(p, y1), s2 = props(p, y2), sc = props(p, yc);
+        if (s1.V > 40) {
+          S = null;
+          SIMHID.block([$t("La velocidad antes del salto sería V_{1} = {0} m/s, un valor no realista (máximo admitido: 40 m/s). {1}", f(s1.V, 1), mode === "y1" ? $t("Aumente y_{1} o reduzca Q.") : $t("Reduzca y_{2}."))]);
+          return;
+        }
+        SIMHID.block(null);
+        const dE = s1.E - s2.E, rho = RHO[$("tempSel").value][1];
+        const lens = lengths(p, s1, s2, $("lenSel").value === "k" ? v.kNum : 0), len = lens.find((l) => l.k === $("lenSel").value);
+        S = { p, mode, yc, s1, s2, sc, dy: y2 - y1, dE, lens, eff: (s2.E / s1.E) * 100, pow: (rho * p.g * p.Q * dE) / 1000, rho, len, roll: roller(p, s1), cls: classify(s1.Fr) };
+        show();
+      }
+
+      /* ---------- Resultados ---------- */
+      function show() {
+        const { p, s1, s2, sc, yc, dy, dE, eff, pow, len, roll, cls } = S;
+        const put = (id, t) => { $(id).innerHTML = html(t); };
+        const n2 = s2.full ? "h_{2}" : "y_{2}";
+        put("kY1", `${f(s1.y, 3)} m`); put("sY1", `V_{1} = ${f(s1.V, 2)} m/s | Fr_{1} = ${f(s1.Fr, 2)}`);
+        put("tY2", s2.full ? $t("Altura piezométrica h_{2}") : $t("Tirante y_{2}"));
+        put("kY2", `${f(s2.y, 3)} m`); put("sY2", `V_{2} = ${f(s2.V, 2)} m/s | ${s2.full ? $t("tubo lleno") : `Fr_{2} = ${f(s2.Fr, 2)}`}`);
+        put("kDy", `${f(dy, 3)} m`); put("sDy", `${n2}/y_{1} = ${f(s2.y / s1.y, 3)}`);
+        put("kDE", `${f(dE, 3)} m`); put("sDE", $t("Potencia disipada: {0} kW", f(pow, 2)));
+        put("kEf", `${f(eff, 1)} %`); put("sEf", $t("Se disipa el {0} % de E_{1}", f(100 - eff, 1)));
+        put("kL", len.L === null ? "—" : `${f(len.L, 2)} m`); put("sL", `${len.t}: ${len.L === null ? $t("no se aplica") : len.v}`);
+        put("profTitle", $t("Perfil del salto: {0} {1}", p.sec === "circular" ? $t("tubería") : $t("canal"), NAME[p.sec]));
+        const cap = (s) => s.charAt(0).toUpperCase() + s.slice(1);
+        $("classBadge").textContent = cap($t("Salto {0}", cls[0].toLowerCase()));
+        S.clsText = cap($t("Salto {0} ({1}): {2}.", cls[0].toLowerCase(), cls[1], cls[2]));
+        put("classText", S.clsText);
+        $("classBox").className = "status " + (s1.Fr > 4.5 && s1.Fr <= 9 ? "status-ok" : "status-warn");
+
+        const w = [];
+        if (s2.full) w.push($t("El salto llena la tubería: aguas abajo el flujo queda a presión, con h_{2} = {0} m, mayor que D = {1} m. No existe un tirante y_{2} a superficie libre.", f(s2.y, 3), f(p.D, 3)));
+        else if (p.sec === "circular" && s2.y / p.D > 0.8) w.push($t("y_{2}/D = {0}: el tubo queda casi lleno. El aire que arrastra el salto y las ondas pueden llenarlo de forma intermitente.", f(s2.y / p.D, 2)));
+        if (s1.Fr <= 1.7) w.push($t("Con Fr_{1} ≤ 1.7 el salto es ondular: las fórmulas de longitud no lo representan bien."));
+        if (len.L === null) w.push($t("La ecuación de longitud elegida ({0}) no se aplica a este caso. {1}. Elija otra en la lista.", len.t, len.v));
+        if (s1.Fr > 13) w.push($t("Fr_{1} es muy alto: el aire incorporado modifica el tirante y la longitud reales."));
+        S.warn = w;
+        SIMHID.notices("notices", w);
+
+        const na = "—", tri = (t, k, d) => [t, f(s1[k], d), f(sc[k], d), f(s2[k], d)];
+        const rows = [[s2.full ? $t("Tirante y; h_{2} en la sección 2 (m)") : $t("Tirante y (m)"), f(s1.y, 4), f(yc, 4), f(s2.y, 4)]];
+        if (p.sec === "circular") rows.push([$t("Llenado y/D"), f(s1.y / p.D, 3), f(yc / p.D, 3), s2.full ? "lleno" : f(s2.y / p.D, 3)], [$t("Ángulo central θ (°)"), ...[s1, sc, s2].map((s) => f((s.th * 180) / Math.PI, 1))]);
+        rows.push(tri($t("Área hidráulica A (m²)"), "A", 4), [$t("Espejo de agua T (m)"), f(s1.T, 3), f(sc.T, 3), s2.full ? na : f(s2.T, 3)], tri($t("Perímetro mojado P (m)"), "P", 3), tri($t("Radio hidráulico R (m)"), "R", 4), tri($t("Velocidad media V (m/s)"), "V", 3),
+          [$t("Número de Froude Fr"), f(s1.Fr, 3), f(sc.Fr, 3), s2.full ? na : f(s2.Fr, 3)], tri($t("Energía específica E (m)"), "E", 4), tri($t("Fuerza específica M (m³)"), "M", 4));
+        S.rows = rows;
+        $("resBody").innerHTML = rows.map((r) => `<tr>${r.map((c) => `<td>${html(c)}</td>`).join("")}</tr>`).join("");
+        const res = Math.abs(s1.M - s2.M) / s1.M;
+        $("mCheck").innerHTML = html(res < 1e-6 ? $t("Comprobado: M_{1} = M_{2}") : $t("Diferencia entre M_{1} y M_{2}: {0} %", f(res * 100, 4)));
+        S.lenRows = S.lens.map((l) => [l.t, l.e, l.L === null ? "—" : l.range ? `${f(l.L[0], 2)}${SIMHID.TO}${f(l.L[1], 2)}` : f(l.L, 2), l.v]);
+        $("lenBody").innerHTML = S.lens.map((l, i) => `<tr class="${l === len ? "active-row" : ""}"${l.range ? "" : ` data-k="${l.k}"`}><td>${l.range ? html(l.t) : `<button type="button" class="row-btn"${l === len ? ' aria-current="true"' : ""}>${html(l.t)}</button>`}</td>${S.lenRows[i].slice(1).map((c) => `<td>${html(c)}</td>`).join("")}</tr>`).join("");
+        const one = S.lens.filter((l) => l.L !== null && !l.range && l.k !== "k").map((l) => l.L);
+        S.lenNote = one.length > 1 ? $t("Según la ecuación, la longitud va de {0} a {1} m. Son ajustes a ensayos distintos y no todos definen igual el final del salto.", f(Math.min(...one), 2), f(Math.max(...one), 2)) : "";
+        $("lenNote").innerHTML = html(S.lenNote);
+        const ex = [];
+        if (roll !== null) ex.push($t("Longitud del rodillo superficial (Hager et al., 1990): L_{r} = {0} m.", f(roll, 2)));
+        S.emp = null;
+        if (p.sec === "circular" && !s2.full && s1.Fr > 2) {
+          S.emp = s1.y * Math.pow(p.Q / Math.sqrt(p.g * p.D * Math.pow(s1.y, 4)), 0.9);
+          ex.push($t("Contraste experimental de Stahl y Hager (1999): y_{2} ≈ y_{1} F_{1}^{0.9} = {0} m y longitud de recirculación L_{r} = 2 F_{1}^{1/2} y_{2} = {1} m, con F_{1} = Q/√(g D y_{1}^{4}).", f(S.emp, 3), f(2 * Math.sqrt(p.Q / Math.sqrt(p.g * p.D * Math.pow(s1.y, 4))) * s2.y, 2)));
+        }
+        S.extra = ex;
+        $("extraNote").innerHTML = ex.map(html).join("<br>");
+        drawProfile(); drawCross(); drawCurves(); legends();
+      }
+
+      /* ---------- Figuras ---------- */
+      // Regla de las figuras: ningún texto va sobre el agua, las paredes ni las líneas. Los niveles se
+      // rotulan en los márgenes, con separación mínima garantizada y una guía hasta su línea.
+      const text = (x, y, s, o = {}) => `<text x="${x.toFixed(1)}" y="${y.toFixed(1)}" font-size="${o.z || 13}" font-weight="${o.w || 600}" fill="${o.c || C.ink}" text-anchor="${o.a || "start"}">${rich(s, o.z || 13)}</text>`;
+      const line = (x1, y1, x2, y2, c, w = 1.2, dash = "") => `<line x1="${x1.toFixed(1)}" y1="${y1.toFixed(1)}" x2="${x2.toFixed(1)}" y2="${y2.toFixed(1)}" stroke="${c}" stroke-width="${w}"${dash ? ` stroke-dasharray="${dash}"` : ""}/>`;
+      function dim(x1, y1, x2, y2) { // cota con remates oblicuos; se lee aunque sea muy corta
+        const t = (x, y) => line(x - 3.5, y + 3.5, x + 3.5, y - 3.5, C.struct, 1.5);
+        return line(x1, y1, x2, y2, C.struct) + t(x1, y1) + t(x2, y2);
+      }
+      // Separa rótulos verticales: devuelve la altura de cada uno, sin salir de [lo, hi]
+      function spread(ys, gap, lo, hi) {
+        const o = ys.map((y, i) => ({ y: Math.min(hi, Math.max(lo, y)), i })).sort((a, b) => a.y - b.y || a.i - b.i);
+        for (let k = 1; k < o.length; k++) o[k].y = Math.max(o[k].y, o[k - 1].y + gap);
+        if (o.length && o[o.length - 1].y > hi) {
+          o[o.length - 1].y = hi;
+          for (let k = o.length - 2; k >= 0; k--) o[k].y = Math.min(o[k].y, o[k + 1].y - gap);
+        }
+        const out = [];
+        o.forEach((q) => { out[q.i] = q.y; });
+        return out;
+      }
+
+      const G = { x0: 132, x1: 768, top: 62, bed: 326 };
+      G.xa = G.x0 + 0.3 * (G.x1 - G.x0); G.xb = G.x0 + 0.62 * (G.x1 - G.x0);
+      const seeds = Array.from({ length: 38 }, (_, i) => ({ u: ((i * 0.618034) % 1), v: ((i * 0.381966 + 0.13) % 1), r: 1.6 + ((i * 7) % 10) * 0.3, ph: i * 1.7, s: 0.7 + ((i * 3) % 7) * 0.12 }));
+      const streaks = Array.from({ length: 36 }, (_, i) => ({ x: (i * 0.618034) % 1, lane: (i % 6 + 0.7) / 6.4, s: 0.85 + ((i * 5) % 7) * 0.05 }));
+      let time = 0, playing = !(window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches);
+
+      function profScale() {
+        const { p, s1, s2 } = S;
+        return (G.bed - G.top) / Math.max(s1.E, s2.E, s2.y, p.sec === "circular" ? p.D : 0);
+      }
+      function surface(x, t, k) {
+        const { p, s1, s2 } = S, lim = p.sec === "circular" ? p.D * k : Infinity;
+        const h1 = s1.y * k, h2 = s2.y * k;
+        let h;
+        if (x <= G.xa) h = h1 + Math.min(1.4, h1 * 0.12) * Math.sin(x * 0.09 - t * 9);
+        else if (x >= G.xb) h = h2 + Math.min(1.8, h2 * 0.05) * Math.sin(x * 0.05 - t * 3.5) * Math.min(1, (x - G.xb) / 20);
+        else {
+          const u = (x - G.xa) / (G.xb - G.xa);
+          h = h1 + (h2 - h1) * (0.5 - 0.5 * Math.cos(Math.PI * u)) + Math.sin(u * Math.PI) * (h2 - h1) * (0.05 + 0.035 * Math.sin(t * 11 + u * 16));
+        }
+        return G.bed - Math.min(h, lim);
+      }
+      function drawProfile() {
+        const { p, s1, s2, yc, dE, len } = S, k = profScale(), Y = (h) => G.bed - h * k;
+        const circ = p.sec === "circular", { x0, x1, xa, xb, bed } = G;
+        let h = `<rect width="900" height="436" fill="#fff"/>`;
+        if (circ) h += `<rect x="${x0}" y="${Y(p.D).toFixed(1)}" width="${x1 - x0}" height="${(p.D * k).toFixed(1)}" fill="#f3f4f6"/>`;
+        h += `<path id="pWater" fill="rgba(47,111,159,.34)"/><g id="pMove"></g><path id="pSurf" fill="none" stroke="${C.water}" stroke-width="2.2"/>`;
+        if (circ) h += line(x0, Y(p.D), x1, Y(p.D), C.struct, 3.5);
+        // Fondo con rayado de terreno
+        for (let x = x0 + 6; x < x1; x += 14) h += line(x, bed + 2, x - 6, bed + 10, C.soft, 1);
+        h += line(x0, bed + 1.7, x1, bed + 1.7, C.struct, 3.5);
+        h += line(x0, Y(yc), x1, Y(yc), C.yc, 1.8, "7,5");
+        if (s2.full) { // línea piezométrica sobre la clave
+          const u = Math.acos(1 - 2 * (p.D - s1.y) / (s2.y - s1.y)) / Math.PI, xf = xa + u * (xb - xa);
+          h += `<path d="M${xf.toFixed(1)} ${Y(p.D).toFixed(1)} L${xb.toFixed(1)} ${Y(s2.y).toFixed(1)} L${x1} ${Y(s2.y).toFixed(1)}" fill="none" stroke="${C.water}" stroke-width="1.8" stroke-dasharray="3,3"/>`;
+        }
+        h += `<path d="M${x0} ${Y(s1.E).toFixed(1)} L${xa.toFixed(1)} ${Y(s1.E).toFixed(1)} L${xb.toFixed(1)} ${Y(s2.E).toFixed(1)} L${x1} ${Y(s2.E).toFixed(1)}" fill="none" stroke="${C.le}" stroke-width="2.2" stroke-dasharray="9,4"/>`;
+        // Caída de energía, rotulada en la franja superior
+        const xe = xb + 34;
+        h += line(xa, Y(s1.E), xe + 8, Y(s1.E), C.le, 0.9, "2,3") + line(xe, 42, xe, Y(s1.E), C.soft, 0.9) + line(xe, Y(s1.E), xe, Y(s2.E), C.le, 1.8);
+        h += [Y(s1.E), Y(s2.E)].map((y) => line(xe - 4, y, xe + 4, y, C.le, 1.8)).join("");
+        h += text(xe, 34, `ΔE = ${f(dE, 3)} m`, { a: "middle", c: "#96361f", z: 14 });
+        // Rótulos de nivel en los márgenes
+        const side = (items, left) => {
+          const ys = spread(items.map((i) => Y(i.h)), 20, G.top, bed - 2), xl = left ? x0 : x1, d = left ? -1 : 1;
+          return items.map((it, i) => {
+            const y0 = Y(it.h);
+            return `<path d="M${xl} ${y0.toFixed(1)} L${xl + 8 * d} ${y0.toFixed(1)} L${xl + 20 * d} ${ys[i].toFixed(1)} L${xl + 25 * d} ${ys[i].toFixed(1)}" fill="none" stroke="${it.c}" stroke-width="1"/>` + text(xl + 29 * d, ys[i] + 4.5, it.t, { a: left ? "end" : "start", c: it.tc || it.c });
+          }).join("");
+        };
+        h += side([{ h: s1.E, t: `E_{1} = ${f(s1.E, 3)} m`, c: C.le, tc: "#96361f" }, ...(circ ? [{ h: p.D, t: `D = ${f(p.D, 3)} m`, c: C.struct }] : []), { h: s1.y, t: `y_{1} = ${f(s1.y, 3)} m`, c: C.water, tc: "#24577d" }], true);
+        h += side([{ h: s2.E, t: `E_{2} = ${f(s2.E, 3)} m`, c: C.le, tc: "#96361f" }, { h: s2.y, t: `${s2.full ? "h" : "y"}_{2} = ${f(s2.y, 3)} m`, c: C.water, tc: "#24577d" }, { h: yc, t: `y_{c} = ${f(yc, 3)} m`, c: C.yc, tc: "#7a5a00" }], false);
+        // Franja inferior: longitud y datos de cada sección
+        h += dim(xa, bed + 27, xb, bed + 27) + line(xa, bed + 12, xa, bed + 33, C.soft, 1) + line(xb, bed + 12, xb, bed + 33, C.soft, 1);
+        h += text((xa + xb) / 2, bed + 49, len.L === null ? $t("L: sin fórmula aplicable") : `L = ${f(len.L, 2)} m`, { a: "middle", z: 14 });
+        const c1 = (x0 + xa) / 2, c2 = (xb + x1) / 2;
+        h += text(c1, bed + 31, $t("Sección 1"), { a: "middle" }) + text(c1, bed + 49, `V_{1} = ${f(s1.V, 2)} m/s`, { a: "middle", w: 500 }) + text(c1, bed + 67, `Fr_{1} = ${f(s1.Fr, 2)}`, { a: "middle", w: 500 });
+        h += text(c2, bed + 31, $t("Sección 2"), { a: "middle" }) + text(c2, bed + 49, `V_{2} = ${f(s2.V, 2)} m/s`, { a: "middle", w: 500 }) + text(c2, bed + 67, s2.full ? $t("Tubo lleno") : `Fr_{2} = ${f(s2.Fr, 2)}`, { a: "middle", w: 500 });
+        h += text(450, 426, $t("Alturas a escala. Las distancias horizontales son esquemáticas."), { a: "middle", z: 11.5, w: 500, c: "#6b7280" });
+        $("profileSvg").innerHTML = h;
+        move();
+      }
+      // Parte móvil del perfil: superficie, burbujas y trazos de corriente
+      function move() {
+        if (!S || !$("pWater")) return;
+        const k = profScale(), { x0, x1, xa, xb, bed } = G, { p, s1, s2 } = S;
+        let d = "";
+        for (let x = x0; x <= x1; x += 4) d += `${x === x0 ? "M" : "L"}${x.toFixed(0)} ${surface(x, time, k).toFixed(1)} `;
+        $("pWater").setAttribute("d", `${d}L${x1} ${bed} L${x0} ${bed} Z`);
+        const xs = [];
+        for (let x = x0; x <= x1; x += 4) if (p.sec !== "circular" || surface(x, time, k) > bed - p.D * k + 0.5) xs.push(x);
+        $("pSurf").setAttribute("d", xs.map((x, i) => `${i ? "L" : "M"}${x} ${surface(x, time, k).toFixed(1)}`).join(" "));
+        let g = "";
+        const ratio = Math.min(4.5, Math.max(1.2, s1.V / s2.V));
+        streaks.forEach((q) => {
+          const fast = 0.06 * ratio;
+          const u = (q.x + time * q.s * 0.06) % 1;
+          // más separación aguas arriba: el flujo rápido recorre más distancia en el mismo tiempo
+          const x = x0 + (x1 - x0) * (u < fast / (fast + 0.12) ? (u * (fast + 0.12) / fast) * 0.3 : 0.3 + 0.7 * ((u - fast / (fast + 0.12)) * (fast + 0.12) / 0.12));
+          const up = x < xa, l = up ? 16 : 8, ys = surface(x, time, k), depth = bed - ys;
+          if (depth < 7 || x - l < x0 || x > x1) return;
+          const y = bed - 3 - q.lane * (depth - 7);
+          g += `<line x1="${(x - l).toFixed(1)}" y1="${y.toFixed(1)}" x2="${x.toFixed(1)}" y2="${y.toFixed(1)}" stroke="#fff" stroke-opacity=".85" stroke-width="1.5"/>`;
+        });
+        seeds.forEach((q) => {
+          const a = q.ph + time * 5 * q.s, x = xa + 10 + q.u * (xb - xa - 20) + Math.cos(a) * 6, ys = surface(x, time, k), depth = bed - ys;
+          const r = Math.min(q.r, depth / 6), y = ys + r + 2 + q.v * Math.max(0, depth * 0.62 - 2 * r) + Math.sin(a) * Math.min(3, depth * 0.04);
+          g += `<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="${r.toFixed(1)}" fill="#fff" fill-opacity="${(0.7 + 0.25 * Math.sin(a)).toFixed(2)}" stroke="${C.water}" stroke-opacity=".45" stroke-width=".7"/>`;
+        });
+        $("pMove").innerHTML = g;
+      }
+
+      function drawCross() {
+        const { p, s1, s2 } = S;
+        let h = `<rect width="900" height="384" fill="#fff"/>`;
+        const cell = (ox, s, n, title) => {
+          const cx = ox + 236, base = 272, maxW = 206, maxH = 190;
+          let g = text(cx, 24, title, { a: "middle", z: 14, w: 700 }), left, right, ys;
+          if (p.sec === "circular") {
+            const r = 94, cy = base - r;
+            ys = s.full ? base - 2 * r : base - (s.y / p.D) * 2 * r;
+            const half = s.th / 2, dx = r * Math.sin(half);
+            left = cx - dx; right = cx + dx;
+            g += `<circle cx="${cx}" cy="${cy}" r="${r}" fill="#f9fafb"/>`;
+            g += s.full ? `<circle cx="${cx}" cy="${cy}" r="${r}" fill="rgba(47,111,159,.34)"/>` : `<path d="M${left.toFixed(1)} ${ys.toFixed(1)} A${r} ${r} 0 ${s.th > Math.PI ? 1 : 0} 0 ${right.toFixed(1)} ${ys.toFixed(1)} Z" fill="rgba(47,111,159,.34)"/>`;
+            if (!s.full) {
+              const ra = 20, ax = ra * Math.sin(half), ay = cy + ra * Math.cos(half);
+              g += line(cx, cy, left, ys, "#6b7280", 1, "4,3") + line(cx, cy, right, ys, "#6b7280", 1, "4,3") + `<path d="M${(cx - ax).toFixed(1)} ${ay.toFixed(1)} A${ra} ${ra} 0 ${s.th > Math.PI ? 1 : 0} 0 ${(cx + ax).toFixed(1)} ${ay.toFixed(1)}" fill="none" stroke="${C.struct}" stroke-width="1.4"/>`;
+            }
+            g += `<circle cx="${cx}" cy="${cy}" r="${r}" fill="none" stroke="${C.struct}" stroke-width="3"/>`;
+            g += line(cx, base - 2 * r, ox + 356, base - 2 * r, C.soft, 1, "3,2") + line(cx, base, ox + 356, base, C.soft, 1, "3,2") + dim(ox + 350, base - 2 * r, ox + 350, base) + text(ox + 360, cy + 4.5, `D = ${f(p.D, 2)} m`);
+          } else {
+            const z = p.sec === "trapezoidal" ? p.z : 0, Hm = 1.15 * s2.y, k = Math.min(maxW / (p.b + 2 * z * Hm), maxH / Hm);
+            const w = (y) => ((p.b + 2 * z * y) * k) / 2;
+            ys = base - s.y * k; left = cx - w(s.y); right = cx + w(s.y);
+            g += `<path d="M${(cx - w(0)).toFixed(1)} ${base} L${(cx + w(0)).toFixed(1)} ${base} L${right.toFixed(1)} ${ys.toFixed(1)} L${left.toFixed(1)} ${ys.toFixed(1)} Z" fill="rgba(47,111,159,.34)"/>`;
+            g += `<path d="M${(cx - w(Hm)).toFixed(1)} ${(base - Hm * k).toFixed(1)} L${(cx - w(0)).toFixed(1)} ${base} L${(cx + w(0)).toFixed(1)} ${base} L${(cx + w(Hm)).toFixed(1)} ${(base - Hm * k).toFixed(1)}" fill="none" stroke="${C.struct}" stroke-width="3" stroke-linejoin="round"/>`;
+            g += line(cx - w(0), base + 5, cx - w(0), base + 23, C.soft, 1) + line(cx + w(0), base + 5, cx + w(0), base + 23, C.soft, 1) + dim(cx - w(0), base + 17, cx + w(0), base + 17) + text(cx, base + 38, `b = ${f(p.b, 2)} m`, { a: "middle" });
+          }
+          if (!s.full) {
+            const xt = 62;
+            g += line(left, ys, right, ys, C.water, 2.4) + line(left, ys - 3, left, xt - 5, C.soft, 1, "3,2") + line(right, ys - 3, right, xt - 5, C.soft, 1, "3,2") + dim(left, xt, right, xt) + text(cx, xt - 9, `T = ${f(s.T, 3)} m`, { a: "middle" });
+          }
+          const xd = ox + 116;
+          g += line(xd - 5, ys, left - 3, ys, C.soft, 1, "3,2") + line(xd - 5, base, (p.sec === "circular" ? cx : left) - 3, base, C.soft, 1, "3,2") + dim(xd, ys, xd, base);
+          g += text(xd - 9, (ys + base) / 2 + 4.5, s.full ? `D = ${f(p.D, 3)} m` : `y_{${n}} = ${f(s.y, 3)} m`, { a: "end", c: "#24577d" });
+          const o = { a: "middle", w: 500 };
+          const r1 = p.sec === "circular" ? (s.full ? $t("Tubo lleno, h_{2} = {0} m", f(s.y, 3)) : `y/D = ${f((100 * s.y) / p.D, 1)} %,   θ = ${f((s.th * 180) / Math.PI, 1)}°`) : p.sec === "trapezoidal" ? $t("Talud z = {0}", f(p.z, 2)) : `T = b`;
+          g += text(cx, 334, r1, o) + text(cx, 354, `A = ${f(s.A, 3)} m²,   R = ${f(s.R, 3)} m`, o) + text(cx, 374, `V = ${f(s.V, 2)} m/s${s.full ? "" : `,   Fr = ${f(s.Fr, 2)}`}`, o);
+          return g;
+        };
+        h += cell(0, s1, 1, $t("Sección 1: supercrítica")) + cell(450, s2, 2, s2.full ? $t("Sección 2: a presión") : $t("Sección 2: subcrítica"));
+        $("crossSvg").innerHTML = h;
+      }
+
+      function curve(key, n = 240) {
+        const { p, s1, s2 } = S, top = Math.max(1.25 * s2.y, p.sec === "circular" ? 1.06 * p.D : 0), out = [];
+        for (let i = 1; i <= n; i++) { const y = top * Math.pow(i / n, 1.6); out.push([props(p, y)[key], y]); }
+        return out;
+      }
+      function drawCurves() {
+        const { p, s1, s2, sc, yc, dE } = S, circ = p.sec === "circular";
+        let h = `<rect width="900" height="372" fill="#fff"/>`;
+        const ymax0 = Math.max(1.2 * s2.y, circ ? 1.06 * p.D : 0);
+        const dec = (st) => Math.max(0, Math.min(4, -Math.floor(Math.log10(st) + 1e-9) + (Math.abs(st / Math.pow(10, Math.floor(Math.log10(st) + 1e-9)) - 2.5) < 1e-6 ? 1 : 0)));
+        const panel = (ox, key, title, xl, id) => {
+          const L = ox + 62, W = 362, T = 40, H = 272, B = T + H;
+          const xs = niceStep(1.25 * Math.max(s1[key], s2[key]), 5), xm = 1.25 * Math.max(s1[key], s2[key]), ysp = niceStep(ymax0, 5), ym = ymax0;
+          const X = (v) => L + (v / xm) * W, Y = (v) => B - (v / ym) * H;
+          let g = text(L + W / 2, 22, title, { a: "middle", z: 14, w: 700 });
+          for (let v = 0; v <= xm + 1e-9; v += xs) g += line(X(v), T, X(v), B, "#eef0f3", 1) + text(X(v), B + 17, f(v, dec(xs)), { a: "middle", z: 11.5, w: 500, c: "#6b7280" });
+          for (let v = 0; v <= ym + 1e-9; v += ysp) g += line(L, Y(v), L + W, Y(v), "#eef0f3", 1) + text(L - 7, Y(v) + 4, f(v, dec(ysp)), { a: "end", z: 11.5, w: 500, c: "#6b7280" });
+          g += line(L, T, L, B, C.soft) + line(L, B, L + W, B, C.soft);
+          g += text(L + W / 2, B + 40, xl, { a: "middle", z: 12.5, w: 500, c: C.struct });
+          g += `<text transform="rotate(-90 ${ox + 14} ${T + H / 2})" x="${ox + 14}" y="${T + H / 2}" font-size="12.5" font-weight="500" fill="${C.struct}" text-anchor="middle">${$t("Tirante y (m)")}</text>`;
+          g += `<clipPath id="${id}"><rect x="${L}" y="${T}" width="${W}" height="${H}"/></clipPath><g clip-path="url(#${id})">`;
+          if (circ) g += line(L, Y(p.D), L + W, Y(p.D), C.soft, 1.4, "6,4");
+          if (key === "E") g += line(X(0), Y(0), X(ym), Y(ym), C.soft, 1.1, "2,3");
+          g += `<path d="${curve(key).map(([v, y], i) => `${i ? "L" : "M"}${X(Math.min(v, 9 * xm)).toFixed(1)} ${Y(y).toFixed(1)}`).join(" ")}" fill="none" stroke="${C.struct}" stroke-width="2.2"/>`;
+          if (key === "M") g += line(X(s1.M), Y(s1.y), X(s1.M), Y(s2.y), C.green, 1.8, "6,3");
+          else g += line(X(s1.E), Y(s1.y), X(s1.E), Y(s2.y), C.le, 1, "3,3") + line(X(s2.E), Y(s2.y), X(s1.E), Y(s2.y), C.le, 2.6);
+          g += "</g>";
+          [[sc, C.yc], [s1, C.water], [s2, C.ink]].forEach(([s, c]) => { g += `<circle cx="${X(s[key]).toFixed(1)}" cy="${Y(s.y).toFixed(1)}" r="5" fill="${c}" stroke="#fff" stroke-width="1.5"/>`; });
+          return g;
+        };
+        h += panel(0, "E", $t("Energía específica"), "E (m)", "clipE") + panel(456, "M", $t("Fuerza específica"), "M (m³)", "clipM");
+        $("curveSvg").innerHTML = h;
+      }
+
+      /* ---------- Leyendas: una sola lista para la página y para las imágenes ---------- */
+      function legendList() {
+        const { p, s2 } = S, circ = p.sec === "circular";
+        return {
+          prof: [{ color: C.le, dash: [9, 4], label: $t("Línea de energía") }, { color: C.yc, dash: [7, 5], label: $t("Tirante crítico y_{c}") }, { color: "rgba(47,111,159,.34)", w: 10, label: $t("Agua") }, ...(s2.full ? [{ color: C.water, dash: [3, 3], label: $t("Línea piezométrica") }] : []), ...(circ ? [{ color: C.struct, label: $t("Clave y fondo del tubo") }] : [])],
+          cross: [{ color: "rgba(47,111,159,.34)", w: 10, label: $t("Área hidráulica A") }, { color: C.water, label: $t("Espejo de agua T") }, ...(circ ? [{ color: "#6b7280", dash: [4, 3], label: $t("Ángulo central θ") }] : [])],
+          curve: [{ color: C.struct, label: $t("Curva para el caudal Q") }, { color: C.water, dot: 1, label: $t("Sección 1") }, { color: C.yc, dot: 1, label: $t("Flujo crítico") }, { color: C.ink, dot: 1, label: $t("Sección 2") }, { color: C.le, label: $t("Pérdida ΔE") }, { color: C.green, dash: [6, 3], label: "M_{1} = M_{2}" }, { color: C.soft, dash: [2, 3], label: "E = y" }, ...(circ ? [{ color: C.soft, dash: [6, 4], label: $t("Clave del tubo, y = D") }] : [])]
+        };
+      }
+      function legends() {
+        const l = legendList();
+        const draw = (q) => `<span class="legend-item"><svg width="24" height="12" aria-hidden="true">${q.dot ? `<circle cx="12" cy="6" r="5" fill="${q.color}"/>` : `<line x1="1" y1="6" x2="23" y2="6" stroke="${q.color}" stroke-width="${q.w || 3}"${q.dash ? ` stroke-dasharray="${q.dash}"` : ""}/>`}</svg><span>${html(q.label)}</span></span>`;
+        $("profLegend").innerHTML = l.prof.map(draw).join("");
+        $("crossLegend").innerHTML = l.cross.map(draw).join("");
+        $("curveLegend").innerHTML = l.curve.map(draw).join("");
+      }
+
+      /* ---------- Exportación ---------- */
+      function inputRows() {
+        const { p, mode, s1, s2, rho } = S;
+        return [
+          [$t("Sección"), NAME[p.sec]], [$t("Caudal Q (m³/s)"), SIMHID.trim(p.Q)],
+          ...(p.sec === "circular" ? [[$t("Diámetro interno D (m)"), SIMHID.trim(p.D)]] : [[$t("Ancho de solera b (m)"), SIMHID.trim(p.b)]]),
+          ...(p.sec === "trapezoidal" ? [[$t("Talud z (H:V)"), SIMHID.trim(p.z)]] : []),
+          [$t("Dato conocido"), mode === "y1" ? $t("y_{1}, supercrítico") : $t("y_{2}, subcrítico")],
+          [mode === "y1" ? $t("Tirante y_{1} (m)") : $t("Tirante y_{2} (m)"), SIMHID.trim(mode === "y1" ? s1.y : s2.y)],
+          [$t("Ecuación de longitud"), S.len.t],
+          [$t("Densidad del agua ρ (kg/m³)"), f(rho, 1)], [$t("Gravedad g (m/s²)"), SIMHID.trim(p.g)]
+        ];
+      }
+      function summaryRows() {
+        const { s1, s2, yc, dy, dE, eff, pow, len, roll, cls } = S, n2 = s2.full ? "h_{2}" : "y_{2}";
+        return [
+          [$t("Tirante supercrítico y_{1} (m)"), f(s1.y, 4)], [s2.full ? $t("Altura piezométrica h_{2} (m)") : $t("Tirante subcrítico y_{2} (m)"), f(s2.y, 4)], [$t("Tirante crítico y_{c} (m)"), f(yc, 4)],
+          [$t("Altura del salto Δy (m)"), f(dy, 4)], [$t("Relación {0}/y_{1}", n2), f(s2.y / s1.y, 3)], [$t("Pérdida de energía ΔE (m)"), f(dE, 4)], [$t("Eficiencia η (%)"), f(eff, 1)],
+          [$t("Potencia disipada (kW)"), f(pow, 2)], [$t("Longitud del salto L (m)"), len.L === null ? "—" : f(len.L, 2)], ...(roll !== null ? [[$t("Longitud del rodillo L_{r} (m)"), f(roll, 2)]] : []), [$t("Tipo de salto"), cls[0]]
+        ];
+      }
+      const HEAD = [$t("Parámetro"), $t("Sección 1"), $t("Crítica"), $t("Sección 2")];
+      const notes = () => [S.clsText, $t("Longitud del salto: {0}, {1}. {2}", S.len.t, S.len.e, S.lenNote), ...S.extra, ...S.warn];
+      $("btnExportCsv").addEventListener("click", () => {
+        const e = curve("E", 100), m = curve("M", 100);
+        SIMHID.csv(`simhid_salto_${sec}.csv`, TOOL, [
+          { t: $t("Datos de entrada"), rows: inputRows() },
+          { t: $t("Resumen"), rows: summaryRows() },
+          { t: $t("Resultados por sección"), rows: [HEAD, ...S.rows] },
+          { t: $t("Longitud del salto según cada ecuación"), rows: [[$t("Autor"), $t("Ecuación"), "L (m)", $t("Aplicación")], ...S.lenRows] },
+          { t: $t("Curvas de energía y fuerza específicas"), rows: [["y (m)", "E (m)", "M (m³)"], ...e.map((q, i) => [q[1].toFixed(4), q[0].toFixed(4), m[i][0].toFixed(4)])] },
+          { t: $t("Notas y avisos"), rows: notes().map((x) => [x]) }
+        ]);
+      });
+      const FIG = {
+        prof: ["profileSvg", $t("Perfil del salto hidráulico"), "perfil"],
+        cross: ["crossSvg", $t("Secciones antes y después del salto"), "secciones"],
+        curve: ["curveSvg", $t("Energía y fuerza específicas"), "curvas"]
+      };
+      $("btnExportPng").addEventListener("click", async () => {
+        if (!S) return;
+        const l = legendList(), figs = [];
+        for (const k of ["prof", "cross", "curve"]) figs.push({ ...(await SIMHID.svgImage($(FIG[k][0]))), title: FIG[k][1], legend: l[k] });
+        SIMHID.png({
+          file: `simhid_salto_${sec}_600ppp.png`, tool: TOOL, title: $t("Salto hidráulico: sección {0}", NAME[sec]), figs,
+          inputs: inputRows(), wideInputs: true,
+          tables: [{ title: $t("Resumen"), head: [$t("Variable"), $t("Valor")], rows: summaryRows(), first: 0.6 }, { title: $t("Resultados por sección"), head: HEAD, rows: S.rows, first: 0.46 }, { title: $t("Longitud del salto según cada ecuación"), head: [$t("Autor y ecuación"), "L (m)"], rows: S.lens.map((l, i) => [`${l.t}${l.range ? ": " + l.e.replace("L = ", "") : ""}`, S.lenRows[i][2]]), first: 0.7 }],
+          notes: notes()
+        });
+      });
+      Object.entries(FIG).forEach(([k, [id, title, file]]) => {
+        SIMHID.figButton($(id).closest(".card").querySelector(".card-title"), title, async () => {
+          if (S) SIMHID.figure({ file: `simhid_salto_${sec}_${file}_600ppp.png`, tool: TOOL, title: $t("{0}: sección {1}", title, NAME[sec]), fig: await SIMHID.svgImage($(id)), legend: legendList()[k] });
+        });
+      });
+
+      /* ---------- Eventos ---------- */
+      function setPlay(on) { playing = on; $("btnPlay").textContent = on ? $t("Pausar animación") : $t("Reanudar animación"); }
+      $("btnPlay").addEventListener("click", () => setPlay(!playing));
+      let last = 0;
+      function frame(t) {
+        if (playing && S && t - last > 30) { time += Math.min(0.05, (t - last) / 600); last = t; move(); }
+        requestAnimationFrame(frame);
+      }
+
+      fillLists();
+      SIMHID.enhance(document, HELP);
+      SIMHID.pair("qRange", "qNum", own, 2);
+      SIMHID.pair("bRange", "bNum", own, 2);
+      SIMHID.pair("yRange", "yNum", own, 3);
+      [["zSel", "zNum"], ["dSel", "dNum"], ["gSel", "gNum"]].forEach(([s, n]) => {
+        const upd = n === "gNum" ? calculate : own;
+        $(s).addEventListener("change", () => {
+          const v = parseFloat($(s).value);
+          if (isFinite(v)) $(n).value = v.toFixed(2);
+          SIMHID.lock(n, isFinite(v));
+          upd();
+        });
+        $(n).addEventListener("input", upd);
+      });
+      $("kNum").addEventListener("input", calculate);
+      $("lenBody").addEventListener("click", (e) => {
+        const tr = e.target.closest("tr[data-k]"), kb = e.target.closest("button");
+        if (!tr) return;
+        const k = tr.dataset.k;
+        $("lenSel").value = k;
+        calculate();
+        if (kb) $("lenBody").querySelector(`tr[data-k="${k}"] button`).focus();
+      });
+      ["lenSel", "tempSel"].forEach((id) => $(id).addEventListener("change", calculate));
+      $("knownSel").addEventListener("change", () => {
+        // Se mantiene el mismo salto: la casilla pasa a mostrar el otro tirante
+        if (S) {
+          const y1 = $("knownSel").value === "y1", v = y1 ? S.s1.y : S.s2.full ? 0.9 * S.p.D : S.s2.y;
+          $("yNum").value = v.toFixed(3);
+        }
+        own();
+      });
+      const goTab = SIMHID.tabs(document.querySelector(".tabs-bar"), goSection);
+      $("caseSel").addEventListener("change", () => {
+        const k = $("caseSel").value;
+        if (!k) return;
+        if (CASES[k].sec !== sec) { memo[CASES[k].sec] = null; goTab(CASES[k].sec); }
+        loadCase(k);
+        calculate();
+      });
+      $("btnReset").addEventListener("click", () => {
+        SIMHID.resetFields($("inputs"));
+        Object.keys(memo).forEach((k) => delete memo[k]);
+        $("lenSel").value = "";
+        SIMHID.lock("gNum", true);
+        sec = "rectangular"; loadCase("r1"); memo.rectangular = null;
+        setupSection("rectangular"); goTab("rectangular");
+        loadCase("r1"); calculate();
+        setPlay(!matchMedia("(prefers-reduced-motion: reduce)").matches);
+      });
+
+      SIMHID.lock("gNum", true);
+      SIMHID.howto("salto");
+      SIMHID.footer(TOOL, $t("Conservación de la fuerza específica en un canal prismático y horizontal. La longitud del salto es una estimación experimental."));
+      setPlay(playing);
+      goTab("rectangular");
+      SIMHID_I18N.keep(() => ({ sec, memo, playing }), (x, put) => {
+        goTab(x.sec);
+        Object.keys(memo).forEach((k) => delete memo[k]);
+        Object.assign(memo, x.memo);
+        put();
+        [["zSel", "zNum"], ["dSel", "dNum"], ["gSel", "gNum"]].forEach(([s, n]) => SIMHID.lock(n, isFinite(parseFloat($(s).value))));
+        setPlay(x.playing);
+        calculate();
+      });
+      requestAnimationFrame(frame);
+      window.SALTO = { props, critical, sequentHigh, sequentLow, get estado() { return S; } }; // para pruebas
+    })();
+  </script>
+</body>
+</html>

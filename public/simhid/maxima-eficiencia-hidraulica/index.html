@@ -5,7 +5,8 @@
   <title>Máxima eficiencia hidráulica · SIMHID · Smart Water Network UTPL</title>
   <meta name="description" content="Simulador de máxima eficiencia hidráulica en secciones rectangular, trapezoidal, triangular y circular." />
   <link rel="icon" type="image/svg+xml" href="../assets/favicon.svg" />
-  <link rel="stylesheet" href="../assets/simhid.css?v=1.0.0" />
+  <link rel="stylesheet" href="../assets/simhid.css?v=1.2.0" />
+  <script src="../assets/i18n.js?v=1.2.0"></script>
   <style>
     /* Pestañas de sección: mismo patrón que el menú del sitio */
     .tabs-bar { display: grid; grid-template-columns: repeat(4, 1fr); border-bottom: 1px solid var(--sw-line); margin-bottom: 24px; }
@@ -157,6 +158,9 @@
         <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 12H5M12 19l-7-7 7-7"/></svg>
         Volver a SIMHID
       </a>
+      <label class="sh-lang" title="Idioma"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c3 3 3 15 0 18M12 3c-3 3-3 15 0 18"/></svg>
+        <select id="langSel" aria-label="Idioma"><option value="es" lang="es" selected>Español</option><option value="en" lang="en">English</option><option value="pt" lang="pt">Português</option></select>
+      </label>
     </div>
   </nav>
 
@@ -439,12 +443,13 @@
   </main>
 
   <div class="toast" id="toast" role="status"></div>
-  <script src="../assets/simhid.js?v=1.0.0"></script>
+  <script src="i18n.js?v=1.2.0"></script>
+  <script src="../assets/simhid.js?v=1.2.0"></script>
   <script>
     (function () {
       "use strict";
       const { $, f, html, bisect, niceStep, SOILS_Z } = SIMHID;
-      const TOOL = "Máxima eficiencia hidráulica";
+      const TOOL = $t("Máxima eficiencia hidráulica");
       const SQ3 = 1 / Math.sqrt(3);
 
       // =========================================================================
@@ -472,14 +477,14 @@
       const isConst = () => (state.section === "circular" ? state.circCase === "A" : state.constArea);
 
       const HELP = {
-        caso: { n: "Caso.", d: "A responde qué forma conduce mejor un área dada (canal semicircular). B responde con qué llenado rinde más un tubo ya elegido (alcantarillado, tubería comercial)." },
-        A: { n: "Área hidráulica (A).", d: "Área de la sección ocupada por el agua. Es común a las cuatro pestañas.", u: "m²", r: "0.1 a 50" },
-        soil: { n: "Terreno.", d: "Carga un talud estable orientativo. El deslizador de z queda limitado al intervalo del terreno. Elija «Otro valor» para escribirlo.", f: "Tablas docentes de taludes para canales." },
-        y: { n: "Tirante (y).", d: "Altura del agua sobre el fondo.", u: "m", r: "0.10 a 10" },
-        b: { n: "Ancho de solera (b).", d: "Ancho del fondo del canal.", u: "m", r: "0 a 100" },
-        z: { n: "Talud (z : 1, H:V).", d: "Avance horizontal por cada unidad vertical. z = 0 es pared vertical.", r: "0 a 4" },
-        r: { n: "Relación de llenado (y/D).", d: "Tirante dividido para el diámetro interno. A cada valor le corresponde un único ángulo central θ.", r: "0.02 a 0.98" },
-        D: { n: "Diámetro interno (D).", d: "Diámetro libre del conducto.", u: "m", r: "0.10 a 10" }
+        caso: { n: $t("Caso."), d: $t("A responde qué forma conduce mejor un área dada (canal semicircular). B responde con qué llenado rinde más un tubo ya elegido (alcantarillado, tubería comercial).") },
+        A: { n: $t("Área hidráulica (A)."), d: $t("Área de la sección ocupada por el agua. Es común a las cuatro pestañas."), u: "m²", r: "0.1 a 50" },
+        soil: { n: $t("Terreno."), d: $t("Carga un talud estable orientativo. El deslizador de z queda limitado al intervalo del terreno. Elija «Otro valor» para escribirlo."), f: $t("Tablas docentes de taludes para canales.") },
+        y: { n: $t("Tirante (y)."), d: $t("Altura del agua sobre el fondo."), u: "m", r: "0.10 a 10" },
+        b: { n: $t("Ancho de solera (b)."), d: $t("Ancho del fondo del canal."), u: "m", r: "0 a 100" },
+        z: { n: $t("Talud (z : 1, H:V)."), d: $t("Avance horizontal por cada unidad vertical. z = 0 es pared vertical."), r: "0 a 4" },
+        r: { n: $t("Relación de llenado (y/D)."), d: $t("Tirante dividido para el diámetro interno. A cada valor le corresponde un único ángulo central θ."), r: "0.02 a 0.98" },
+        D: { n: $t("Diámetro interno (D)."), d: $t("Diámetro libre del conducto."), u: "m", r: "0.10 a 10" }
       };
 
       let toastTimer = null;
@@ -512,18 +517,18 @@
         if (section === "rectangular") {
           const { b, y } = p, A = b * y, P = b + 2 * y;
           const yOpt = Math.sqrt(A / 2);
-          return { A, P, R: A / P, T: b, y, dPdy: 2 - b / y, yOpt, rOpt: Math.sqrt(A / 8), isOptimal: Math.abs(b / y - 2) < 0.02, ratioText: `b/y = ${f(b / y, 3)} (óptimo: 2.000)` };
+          return { A, P, R: A / P, T: b, y, dPdy: 2 - b / y, yOpt, rOpt: Math.sqrt(A / 8), isOptimal: Math.abs(b / y - 2) < 0.02, ratioText: $t("b/y = {0} (óptimo: 2.000)", f(b / y, 3)) };
         }
         if (section === "trapezoidal") {
           const { b, y, z } = p, m = Math.sqrt(1 + z * z), k = 2 * (m - z);
           const A = (b + z * y) * y, P = b + 2 * y * m;
           const isOptimal = Math.abs(b / y - k) < 0.015;
-          return { A, P, R: A / P, T: b + 2 * z * y, y, dPdy: 2 * m - 2 * z - b / y, k, yOpt: Math.sqrt(A / (k + z)), rOpt: 0.5 * Math.sqrt(A / (2 * m - z)), isOptimal, isGlobalOpt: isOptimal && Math.abs(z - SQ3) < 0.01, ratioText: `b/y = ${f(b / y, 3)} (óptimo para este z: ${f(k, 3)})` };
+          return { A, P, R: A / P, T: b + 2 * z * y, y, dPdy: 2 * m - 2 * z - b / y, k, yOpt: Math.sqrt(A / (k + z)), rOpt: 0.5 * Math.sqrt(A / (2 * m - z)), isOptimal, isGlobalOpt: isOptimal && Math.abs(z - SQ3) < 0.01, ratioText: $t("b/y = {0} (óptimo para este z: {1})", f(b / y, 3), f(k, 3)) };
         }
         if (section === "triangular") {
           const { y, z } = p, m = Math.sqrt(1 + z * z), A = z * y * y, P = 2 * y * m;
           const vertexAngleDeg = (2 * Math.atan(z) * 180) / Math.PI;
-          return { A, P, R: A / P, T: 2 * z * y, y, dPdy: (2 * (1 - z * z)) / m, yOpt: Math.sqrt(A), rOpt: Math.sqrt(A / 8), vertexAngleDeg, isOptimal: Math.abs(z - 1) < 0.015, ratioText: `z = ${f(z, 3)} | β = ${f(vertexAngleDeg, 1)}° (óptimo: 90°)` };
+          return { A, P, R: A / P, T: 2 * z * y, y, dPdy: (2 * (1 - z * z)) / m, yOpt: Math.sqrt(A), rOpt: Math.sqrt(A / 8), vertexAngleDeg, isOptimal: Math.abs(z - 1) < 0.015, ratioText: $t("z = {0} | β = {1}° (óptimo: 90°)", f(z, 3), f(vertexAngleDeg, 1)) };
         }
         const h = circ(isB() ? p.DB : diamFor(state.A, p.r), p.r);
         h.ratioText = `y/D = ${f(h.ratioYD, 3)} | θ = ${f(h.thetaDeg, 1)}°`;
@@ -563,7 +568,7 @@
         if (sec === "circular") { p[key === "D" ? "DB" : "r"] = v; return null; }
         if (!state.constArea) {
           p[key] = v;
-          if (sec === "trapezoidal" && p.z === 0 && p.b === 0) return "Con z = 0 y b = 0 no hay sección. Aumente b o z.";
+          if (sec === "trapezoidal" && p.z === 0 && p.b === 0) return $t("Con z = 0 y b = 0 no hay sección. Aumente b o z.");
           state.A = computeHydraulics(sec, p).A;
           return null;
         }
@@ -572,8 +577,8 @@
         const y = key === "y" ? v : p.y, z = key === "z" ? v : p.z, b = A / y - z * y;
         if (b < -1e-9) {
           return key === "y"
-            ? `Con A = ${f(A, 2)} m² y z = ${f(z, 2)}, el tirante máximo es ${f(Math.sqrt(A / z), 3)} m: por encima, el ancho de solera sería negativo.`
-            : `Con A = ${f(A, 2)} m² e y = ${f(y, 3)} m, el talud máximo es z = ${f(A / (y * y), 3)}: por encima, el ancho de solera sería negativo. Reduzca y.`;
+            ? $t("Con A = {0} m² y z = {1}, el tirante máximo es {2} m: por encima, el ancho de solera sería negativo.", f(A, 2), f(z, 2), f(Math.sqrt(A / z), 3))
+            : $t("Con A = {0} m² e y = {1} m, el talud máximo es z = {2}: por encima, el ancho de solera sería negativo. Reduzca y.", f(A, 2), f(y, 3), f(A / (y * y), 3));
         }
         p.y = y; p.z = z; p.b = Math.max(0, b);
         return null;
@@ -592,7 +597,7 @@
         }
         sync();
         refresh();
-        showToast(isB() ? "Llenado ajustado a la velocidad máxima (y/D = 0.813)" : "Sección ajustada a máxima eficiencia hidráulica (dP/dy = 0)");
+        showToast(isB() ? $t("Llenado ajustado a la velocidad máxima (y/D = 0.813)") : $t("Sección ajustada a máxima eficiencia hidráulica (dP/dy = 0)"));
       }
 
       // =========================================================================
@@ -601,17 +606,17 @@
       // Cada control: clave, nombre, unidad, límites de la casilla, decimales y si es resultado
       function specs() {
         const sec = state.section, c = isConst();
-        const y = { k: "y", l: "Tirante (<em>y</em>)", n: "Tirante", u: "m", lo: 0.1, hi: 10, d: 3, badge: "Variable independiente" };
-        const b = { k: "b", l: "Ancho de solera (<em>b</em>)", n: "Ancho de solera", u: "m", lo: sec === "trapezoidal" ? 0 : 0.1, hi: 100, d: 3, auto: c, badge: c ? (sec === "trapezoidal" ? "Resultado: A/y − z·y" : "Resultado: A/y") : "Libre" };
-        const z = { k: "z", l: "Talud (<em>z</em> : 1, H:V)", n: "Talud z", u: "H:V", lo: 0, hi: 4, d: 3, badge: "Libre" };
+        const y = { k: "y", l: $t("Tirante (<em>y</em>)"), n: $t("Tirante"), u: "m", lo: 0.1, hi: 10, d: 3, badge: $t("Variable independiente") };
+        const b = { k: "b", l: $t("Ancho de solera (<em>b</em>)"), n: $t("Ancho de solera"), u: "m", lo: sec === "trapezoidal" ? 0 : 0.1, hi: 100, d: 3, auto: c, badge: c ? (sec === "trapezoidal" ? $t("Resultado: A/y − z·y") : $t("Resultado: A/y")) : $t("Libre") };
+        const z = { k: "z", l: $t("Talud (<em>z</em> : 1, H:V)"), n: $t("Talud z"), u: "H:V", lo: 0, hi: 4, d: 3, badge: $t("Libre") };
         if (sec === "rectangular") return [y, b];
         if (sec === "trapezoidal") {
           const soil = $("selSoil").value !== "otro", lock = $("chkOptZ").checked;
-          return [y, { ...z, fixed: lock, list: soil, badge: lock ? "Fijo: 1/√3" : soil ? "Según el terreno" : "Libre" }, b];
+          return [y, { ...z, fixed: lock, list: soil, badge: lock ? $t("Fijo: 1/√3") : soil ? $t("Según el terreno") : $t("Libre") }, b];
         }
-        if (sec === "triangular") return [y, { ...z, lo: 0.05, auto: c, badge: c ? "Resultado: A/y²" : "Óptimo: z = 1" }];
-        const r = { k: "r", l: "Relación de llenado (<em>y/D</em>)", n: "Relación de llenado y/D", u: "", lo: 0.02, hi: 0.98, d: 3, badge: "" };
-        const D = { k: "D", l: "Diámetro interno (<em>D</em>)", n: "Diámetro interno", u: "m", lo: 0.1, hi: 10, d: 3, auto: !isB(), badge: isB() ? "Dato" : "Resultado de A y y/D" };
+        if (sec === "triangular") return [y, { ...z, lo: 0.05, auto: c, badge: c ? $t("Resultado: A/y²") : $t("Óptimo: z = 1") }];
+        const r = { k: "r", l: $t("Relación de llenado (<em>y/D</em>)"), n: $t("Relación de llenado y/D"), u: "", lo: 0.02, hi: 0.98, d: 3, badge: "" };
+        const D = { k: "D", l: $t("Diámetro interno (<em>D</em>)"), n: $t("Diámetro interno"), u: "m", lo: 0.1, hi: 10, d: 3, auto: !isB(), badge: isB() ? $t("Dato") : $t("Resultado de A y y/D") };
         return isB() ? [D, r] : [r, D];
       }
       const value = (k) => {
@@ -642,7 +647,7 @@
           return `<div class="control-group">
               <div class="control-top" data-help="${s.k}"><label for="num_${s.k}">${s.l}</label><span class="control-badge ${off ? "locked" : ""}" id="bdg_${s.k}">${s.badge}</span></div>
               <div class="input-pair">
-                <input type="range" id="rng_${s.k}" step="any" ${off ? "disabled" : ""} aria-label="${s.n} (deslizador)" />
+                <input type="range" id="rng_${s.k}" step="any" ${off ? "disabled" : ""} aria-label="${s.n} ${$t("(deslizador)")}" />
                 <div class="num-wrap"><input type="number" id="num_${s.k}" min="${s.lo}" max="${s.hi}" step="0.01" data-name="${s.n}" ${s.u ? `data-unit="${s.u}"` : ""} ${s.auto ? 'data-norange="1"' : ""} ${off || s.list ? "readonly" : ""} /><span class="num-unit">${s.u}</span></div>
               </div>
             </div>`;
@@ -671,7 +676,7 @@
         if (except !== "numA") $("numA").value = (isB() ? computeHydraulics("circular", state.params.circular).A : state.A).toFixed(3);
         if (except !== "rngA") $("rngA").value = $("numA").value;
         $("numA").readOnly = $("rngA").disabled = lockA;
-        $("badgeA").textContent = lockA ? "Resultado" : "Se conserva";
+        $("badgeA").textContent = lockA ? $t("Resultado") : $t("Se conserva");
         $("badgeA").classList.toggle("locked", lockA);
         if (state.section === "circular") {
           const r = state.params.circular.r;
@@ -715,14 +720,14 @@
         $("wrapInscribedCircle").hidden = $("legendExtraItem").hidden = !semi;
         $("wrapOptZ").hidden = $("wrapSoil").hidden = sec !== "trapezoidal";
         $("selSoil").disabled = $("chkOptZ").checked;
-        $("legendDry").textContent = circular ? "Perímetro seco" : "Borde libre (ilustrativo)";
-        $("btnApplyMEH").textContent = isB() ? "Ajustar a velocidad máxima (y/D = 0.813)" : "Ajustar a máxima eficiencia (MEH)";
+        $("legendDry").textContent = circular ? $t("Perímetro seco") : $t("Borde libre (ilustrativo)");
+        $("btnApplyMEH").textContent = isB() ? $t("Ajustar a velocidad máxima (y/D = 0.813)") : $t("Ajustar a máxima eficiencia (MEH)");
         const t = SOILS_Z[$("selSoil").value];
-        $("soilNote").textContent = t ? `Talud orientativo: ${t[1] === t[2] ? t[1].toFixed(2) : `${t[1].toFixed(2)} a ${t[2].toFixed(2)}`}. Se propone el más tendido.` : "Escriba el talud que necesite, entre 0 y 4.";
+        $("soilNote").textContent = t ? $t("Talud orientativo: {0}. Se propone el más tendido.", t[1] === t[2] ? t[1].toFixed(2) : `${t[1].toFixed(2)} a ${t[2].toFixed(2)}`) : $t("Escriba el talud que necesite, entre 0 y 4.");
         $("constAreaBox").classList.toggle("active-cte", state.constArea);
         $("constAreaDesc").innerHTML = !state.constArea
-          ? "Desactivado: todas las dimensiones son independientes y el área es un resultado."
-          : { rectangular: "Al variar <strong>y</strong>, el ancho <strong>b</strong> se recalcula para conservar el área.", trapezoidal: "Al variar <strong>y</strong> o <strong>z</strong>, el ancho <strong>b</strong> se recalcula para conservar el área. Si <em>b</em> llega a 0, el canal es triangular.", triangular: "Al variar <strong>y</strong>, el talud <strong>z</strong> se recalcula para conservar el área.", circular: "" }[sec];
+          ? $t("Desactivado: todas las dimensiones son independientes y el área es un resultado.")
+          : { rectangular: $t("Al variar <strong>y</strong>, el ancho <strong>b</strong> se recalcula para conservar el área."), trapezoidal: $t("Al variar <strong>y</strong> o <strong>z</strong>, el ancho <strong>b</strong> se recalcula para conservar el área. Si <em>b</em> llega a 0, el canal es triangular."), triangular: $t("Al variar <strong>y</strong>, el talud <strong>z</strong> se recalcula para conservar el área."), circular: "" }[sec];
         buildControls();
         SIMHID.clearMsg(["numA"]);
         refresh();
@@ -786,6 +791,8 @@
         ctx.restore();
       }
 
+      // Rótulos ya colocados en el dibujo: si uno nuevo se encima, se desplaza en vertical
+      let placed = [];
       function drawLabelPill(ctx, text, x, y, bg = "#ffffff", fg = "#111827", border = "#d1d5db") {
         ctx.save();
         ctx.font = "500 12px Inter, Segoe UI, sans-serif";
@@ -794,7 +801,10 @@
         const h = 21;
         const w = metrics.width + padX * 2;
         const rx = x - w / 2;
+        const free = (v) => placed.every((q) => rx > q.x + q.w + 3 || rx + w + 3 < q.x || v > q.y + h + 3 || v + h + 3 < q.y);
+        y += [0, 1, -1, 2, -2, 3, -3, 4, -4, 5, -5, 6, -6].map((i) => i * 12).find((i) => free(y + i - h / 2)) || 0;
         const ry = y - h / 2;
+        placed.push({ x: rx, y: ry, w });
 
         ctx.fillStyle = bg;
         ctx.strokeStyle = border;
@@ -811,8 +821,9 @@
         ctx.restore();
       }
 
-      function drawChannelCanvas(targetCanvas, customWidth, customHeight) {
-        const dpr = customWidth ? 1 : (window.devicePixelRatio || 1);
+      function drawChannelCanvas(targetCanvas, customWidth, customHeight, customScale) {
+        placed = [];
+        const dpr = customWidth ? customScale : (window.devicePixelRatio || 1);
         const rect = targetCanvas.parentElement ? targetCanvas.parentElement.getBoundingClientRect() : { width: 0, height: 0 };
         // En pantallas angostas se dibuja a 480 px y el CSS lo reduce, para que las cotas no se encimen
         const k = rect.width ? Math.max(1, 480 / rect.width) : 1;
@@ -1295,11 +1306,11 @@
             const h = circ(p.DB, i / N), v = Math.pow(h.R / full.R, 2 / 3);
             pts.push({ x: i / N, a: v, b: (v * h.A) / full.A });
           }
-          return { B: true, pts, cur: { x: p.r, a: res.v, b: res.q }, marks: [[PEAK_V, "V máx: 0.813"], [PEAK_Q, "Q máx: 0.938"]], xl: "Relación de llenado y/D", x0: 0, x1: 1 };
+          return { B: true, pts, cur: { x: p.r, a: res.v, b: res.q }, marks: [[PEAK_V, $t("V máx: 0.813")], [PEAK_Q, $t("Q máx: 0.938")]], xl: $t("Relación de llenado y/D"), x0: 0, x1: 1 };
         }
         if (sec === "circular") {
           for (let i = 0; i <= N; i++) { const r = 0.05 + (0.93 * i) / N, h = circ(diamFor(A, r), r); pts.push({ x: r, a: h.P, b: h.R }); }
-          return { pts, cur: { x: p.r, a: res.P, b: res.R }, marks: [[0.5, "MEH (dP/dy = 0)"]], xl: "Relación de llenado y/D", x0: Math.min(0.05, p.r), x1: 0.98 };
+          return { pts, cur: { x: p.r, a: res.P, b: res.R }, marks: [[0.5, "MEH (dP/dy = 0)"]], xl: $t("Relación de llenado y/D"), x0: Math.min(0.05, p.r), x1: 0.98 };
         }
         const yo = res.yOpt;
         let x0 = Math.min(0.4 * yo, 0.95 * res.y), x1 = Math.max(2.1 * yo, 1.1 * res.y), P;
@@ -1311,11 +1322,11 @@
           if (z > 0) x1 = Math.min(x1, Math.sqrt(A / z));
         }
         for (let i = 0; i <= N; i++) { const y = x0 + ((x1 - x0) * i) / N; pts.push({ x: y, a: P(y), b: A / P(y) }); }
-        return { pts, cur: { x: res.y, a: res.P, b: res.R }, marks: [[yo, "MEH (dP/dy = 0)"]], xl: "Tirante y (m)", x0, x1 };
+        return { pts, cur: { x: res.y, a: res.P, b: res.R }, marks: [[yo, "MEH (dP/dy = 0)"]], xl: $t("Tirante y (m)"), x0, x1 };
       }
 
-      function drawChart(cv, w0, h0) {
-        const dpr = w0 ? 2 : window.devicePixelRatio || 1;
+      function drawChart(cv, w0, h0, k0) {
+        const dpr = w0 ? k0 : window.devicePixelRatio || 1;
         const rect = w0 ? null : cv.parentElement.getBoundingClientRect();
         const W = w0 || rect.width || 340, H = h0 || rect.height || 235;
         cv.width = W * dpr; cv.height = H * dpr;
@@ -1359,7 +1370,9 @@
           ctx.strokeStyle = "#3f8f6b"; ctx.lineWidth = 1.4; ctx.setLineDash([4, 4]);
           ctx.beginPath(); ctx.moveTo(X(x), T); ctx.lineTo(X(x), T + ph); ctx.stroke(); ctx.setLineDash([]);
           ctx.fillStyle = "#2f6b52"; ctx.textAlign = d.marks.length > 1 ? (i ? "center" : "right") : "center";
-          ctx.fillText(t, X(x) + (d.marks.length > 1 && !i ? 6 : 0), T - 7);
+          // En pantallas angostas los dos rótulos no caben en una línea: el segundo sube
+          const tight = i && X(x) - X(d.marks[0][0]) < ctx.measureText(t).width / 2 + 12;
+          ctx.fillText(t, X(x) + (d.marks.length > 1 && !i ? 6 : 0), tight ? T - 21 : T - 7);
         });
         ["b", "a"].forEach((k) => {
           const s = k === "a" ? sa : sb, i = k === "a" ? 0 : 1;
@@ -1368,15 +1381,34 @@
           ctx.stroke();
         });
         // Valor del punto actual sobre cada curva
+        // Cada rótulo busca el lugar libre más cercano a su punto: sin tocar curvas, puntos ni otros rótulos
+        const used = [["a", "b"].map((k) => [X(d.cur.x), (k === "a" ? sa : sb).y(d.cur[k]), 6])].flat();
+        d.marks.forEach(([x]) => { for (let q = T; q <= T + ph; q += 4) used.push([X(x), q, 1]); });
+        ["a", "b"].forEach((k) => d.pts.forEach((q, j) => {
+          if (!j) return;
+          const s = k === "a" ? sa : sb, p = d.pts[j - 1], x0 = X(p.x), y0 = s.y(p[k]), x1 = X(q.x), y1 = s.y(q[k]);
+          const n = Math.ceil(Math.hypot(x1 - x0, y1 - y0) / 3) || 1;
+          for (let i = 0; i <= n; i++) used.push([x0 + ((x1 - x0) * i) / n, y0 + ((y1 - y0) * i) / n, 2]);
+        }));
+        const boxes = [];
+        const place = (x, y, w) => {
+          let best = null;
+          for (let ty = T + 13; ty <= T + ph - 5; ty += 2) for (let tx = L + 4; tx <= L + pw - w - 4; tx += 4) {
+            const hit = (m) => used.some(([a, b, r]) => a > tx - m - r && a < tx + w + m + r && b > ty - 10 - m - r && b < ty + 3 + m + r);
+            const cost = Math.hypot(Math.max(tx - x, x - tx - w, 0), ty - 4 - y) + (tx < x ? 3 : 0);
+            if ((best && cost >= best.cost) || boxes.some((q) => tx < q.x + q.w + 6 && tx + w + 6 > q.x && Math.abs(ty - q.y) < 16) || hit(2)) continue;
+            best = { tx, ty, cost };
+          }
+          return best || { tx: Math.min(x + 9, L + pw - w - 4), ty: Math.max(T + 13, Math.min(T + ph - 5, y - 12)) };
+        };
         ["a", "b"].forEach((k, i) => {
           const s = k === "a" ? sa : sb, x = X(d.cur.x), y = s.y(d.cur[k]);
           ctx.fillStyle = col[i]; ctx.strokeStyle = "#fff"; ctx.lineWidth = 1.5;
           ctx.beginPath(); ctx.arc(x, y, 5, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
           const t = `${d.B ? ["V/V₀", "Q/Q₀"][i] : ["P", "R"][i]} = ${f(d.cur[k], 3)}${d.B ? "" : " m"}`;
           ctx.font = "600 11px Inter, Segoe UI, sans-serif";
-          const w = ctx.measureText(t).width, right = x + w + 14 < L + pw, tx = right ? x + 9 : x - 9 - w;
-          const up = d.B ? (k === "a") === (d.cur.a >= d.cur.b) : k === "b" ? y > T + 24 : false;
-          const ty = Math.max(T + 12, Math.min(T + ph - 5, up ? y - 9 : y + 17));
+          const w = ctx.measureText(t).width, { tx, ty } = place(x, y, w);
+          boxes.push({ x: tx, y: ty, w });
           ctx.fillStyle = "rgba(255,255,255,.85)"; ctx.fillRect(tx - 2, ty - 10, w + 4, 13);
           ctx.fillStyle = txt[i]; ctx.textAlign = "left"; ctx.fillText(t, tx, ty);
         });
@@ -1385,14 +1417,14 @@
       // =========================================================================
       // 7. PANEL DE RESULTADOS
       // =========================================================================
-      const TITLES = { rectangular: "Sección transversal rectangular", trapezoidal: "Sección transversal trapezoidal", triangular: "Sección transversal triangular", circular: "Sección transversal circular" };
+      const TITLES = { rectangular: $t("Sección transversal rectangular"), trapezoidal: $t("Sección transversal trapezoidal"), triangular: $t("Sección transversal triangular"), circular: $t("Sección transversal circular") };
       let S = null;
 
       function advice(sec, res) {
         const high = res.dPdy > 0;
-        if (sec === "triangular") return high ? "disminuir y y aumentar z hacia 1" : "aumentar y y disminuir z hacia 1";
-        if (sec === "circular") return high ? "disminuir y/D hacia 0.50 (D aumenta)" : "aumentar y/D hacia 0.50 (D disminuye)";
-        return high ? "disminuir y y aumentar b" : "aumentar y y disminuir b";
+        if (sec === "triangular") return high ? $t("disminuir y y aumentar z hacia 1") : $t("aumentar y y disminuir z hacia 1");
+        if (sec === "circular") return high ? $t("disminuir y/D hacia 0.50 (D aumenta)") : $t("aumentar y/D hacia 0.50 (D disminuye)");
+        return high ? $t("disminuir y y aumentar b") : $t("aumentar y y disminuir b");
       }
 
       function updateResults() {
@@ -1401,41 +1433,41 @@
         $("canvasTitle").textContent = TITLES[sec];
         $("canvasRatioBadge").textContent = res.ratioText;
         $("valA").textContent = `${f(res.A, 4)} m²`;
-        $("subA").textContent = isConst() ? "Se mantiene constante" : B ? "Cambia con el llenado" : "Resultado de las dimensiones";
+        $("subA").textContent = isConst() ? $t("Se mantiene constante") : B ? $t("Cambia con el llenado") : $t("Resultado de las dimensiones");
         $("valP").textContent = `${f(res.P, 4)} m`;
         $("valR").textContent = `${f(res.R, 4)} m`;
-        $("subR").textContent = `${B ? "R máximo para este D" : "R óptimo para esta área"}${sec === "trapezoidal" ? " y talud" : ""}: ${f(res.rOpt, 4)} m`;
+        $("subR").textContent = `${B ? $t("R máximo para este D") : $t("R óptimo para esta área")}${sec === "trapezoidal" ? $t(" y talud") : ""}: ${f(res.rOpt, 4)} m`;
         $("valT").textContent = `${f(res.T, 4)} m`;
 
         S.qr = B ? null : Math.pow(res.R / res.rOpt, 2 / 3);
         if (B) {
-          $("titQ").innerHTML = "Velocidad y caudal respecto al tubo lleno";
+          $("titQ").innerHTML = $t("Velocidad y caudal respecto al tubo lleno");
           $("valQ").innerHTML = html(`V/V_{0} = ${f(res.v, 3)} · Q/Q_{0} = ${f(res.q, 3)}`);
-          $("subQ").textContent = "Con Manning, a igual D, n y S₀, y n constante con el llenado";
+          $("subQ").textContent = $t("Con Manning, a igual D, n y S₀, y n constante con el llenado");
         } else {
-          $("titQ").innerHTML = "Caudal respecto al óptimo <i>Q</i>/<i>Q</i><sub>óptimo</sub>";
+          $("titQ").innerHTML = $t("Caudal respecto al óptimo <i>Q</i>/<i>Q</i><sub>óptimo</sub>");
           $("valQ").textContent = f(S.qr, 3);
-          $("subQ").textContent = `(R/R óptimo)^(2/3), a igual área, n y S₀. ${res.isOptimal ? "Es el máximo." : `Conduce ${f((1 - S.qr) * 100, 1)} % menos que la óptima.`}`;
+          $("subQ").textContent = $t("(R/R óptimo)^(2/3), a igual área, n y S₀. {0}", res.isOptimal ? $t("Es el máximo.") : $t("Conduce {0} % menos que la óptima.", f((1 - S.qr) * 100, 1)));
         }
 
         $("tileTheta").hidden = sec !== "circular";
         if (sec === "circular") {
           $("valTheta").textContent = `${f(res.thetaDeg, 1)}° · ${f(res.theta, 3)} rad`;
-          $("badgeThetaRegime").textContent = Math.abs(res.ratioYD - 0.5) < 0.0005 ? "y = r (semicírculo)" : res.ratioYD < 0.5 ? "y < r (θ < 180°)" : "y > r (θ > 180°)";
+          $("badgeThetaRegime").textContent = Math.abs(res.ratioYD - 0.5) < 0.0005 ? $t("y = r (semicírculo)") : res.ratioYD < 0.5 ? "y < r (θ < 180°)" : "y > r (θ > 180°)";
           $("subTheta").textContent = `y = ${f(res.y, 3)} m · θ = 2·arccos(1 − 2y/D)`;
         }
 
         let t, s;
         if (B) {
           const v = Math.abs(p.r - PEAK_V) < 0.005, q = Math.abs(p.r - PEAK_Q) < 0.005;
-          t = v ? "Velocidad máxima para este diámetro" : q ? "Caudal máximo para este diámetro" : "Diámetro fijo";
-          s = (v ? "También R es máximo: 1.217 veces el de la sección llena. " : q ? "Q es 1.076 veces el de tubo lleno. Es una zona inestable, no recomendable para diseño. " : "La velocidad es máxima en y/D = 0.813 y el caudal en y/D = 0.938. ") + 'Para diseñar un tramo use <a href="../tuberias-parcialmente-llenas/index.html">Tuberías parcialmente llenas</a>.';
+          t = v ? $t("Velocidad máxima para este diámetro") : q ? $t("Caudal máximo para este diámetro") : $t("Diámetro fijo");
+          s = (v ? $t("También R es máximo: 1.217 veces el de la sección llena. ") : q ? $t("Q es 1.076 veces el de tubo lleno. Es una zona inestable, no recomendable para diseño. ") : $t("La velocidad es máxima en y/D = 0.813 y el caudal en y/D = 0.938. ")) + $t('Para diseñar un tramo use <a href="../tuberias-parcialmente-llenas/index.html">Tuberías parcialmente llenas</a>.');
         } else if (res.isOptimal) {
-          t = sec === "trapezoidal" ? (res.isGlobalOpt ? "Óptimo global: medio hexágono (z = 1/√3)" : `Óptimo para este talud (z = ${f(p.z, 3)})`) : "Máxima eficiencia hidráulica alcanzada";
-          s = "dP/dy ≈ 0: perímetro mojado mínimo y radio hidráulico máximo." + (sec === "trapezoidal" && !res.isGlobalOpt ? " El óptimo global exige además z = 1/√3 ≈ 0.577." : "");
+          t = sec === "trapezoidal" ? (res.isGlobalOpt ? $t("Óptimo global: medio hexágono (z = 1/√3)") : $t("Óptimo para este talud (z = {0})", f(p.z, 3))) : $t("Máxima eficiencia hidráulica alcanzada");
+          s = $t("dP/dy ≈ 0: perímetro mojado mínimo y radio hidráulico máximo.") + (sec === "trapezoidal" && !res.isGlobalOpt ? $t(" El óptimo global exige además z = 1/√3 ≈ 0.577.") : "");
         } else {
-          t = "Sección fuera del óptimo";
-          s = `dP/dy = ${f(res.dPdy, 3)} ≠ 0. Para acercarse al óptimo: ${advice(sec, res)}.`;
+          t = $t("Sección fuera del óptimo");
+          s = $t("dP/dy = {0} ≠ 0. Para acercarse al óptimo: {1}.", f(res.dPdy, 3), advice(sec, res));
         }
         $("mehBanner").classList.toggle("is-optimal", res.isOptimal);
         $("mehStatusTitle").textContent = t;
@@ -1443,60 +1475,60 @@
         S.status = `${t}. ${B ? "" : s}`;
 
         const near = (sec === "rectangular" || sec === "trapezoidal") && res.isOptimal;
-        $("legendSemi").innerHTML = near ? "Semicírculo de radio <i>y</i>, inscrito" : "Semicírculo de radio <i>y</i> (no es tangente)";
-        if (near) $("legendSemi").innerHTML = "Semicírculo de radio <i>y</i>, inscrito (MEH)";
+        $("legendSemi").innerHTML = near ? $t("Semicírculo de radio <i>y</i>, inscrito") : $t("Semicírculo de radio <i>y</i> (no es tangente)");
+        if (near) $("legendSemi").innerHTML = $t("Semicírculo de radio <i>y</i>, inscrito (MEH)");
 
         // Comparación
         const A = isB() ? res.A : state.A, base = Math.sqrt(2 * Math.PI);
-        S.cmp = [["Semicírculo", base], ["Medio hexágono", Math.sqrt(4 * Math.sqrt(3))], ["Rectángulo (b = 2y)", Math.sqrt(8)], ["Triángulo (z = 1)", Math.sqrt(8)], ["Su sección actual", res.P / Math.sqrt(res.A)]]
+        S.cmp = [[$t("Semicírculo"), base], [$t("Medio hexágono"), Math.sqrt(4 * Math.sqrt(3))], [$t("Rectángulo (b = 2y)"), Math.sqrt(8)], [$t("Triángulo (z = 1)"), Math.sqrt(8)], [$t("Su sección actual"), res.P / Math.sqrt(res.A)]]
           .map(([l, k]) => [l, f(k, 3), `${f((k / base - 1) * 100, 1)} %`, f(k * Math.sqrt(A), 3), f(Math.sqrt(A) / k, 3)]);
-        $("cmpArea").textContent = `Con A = ${f(A, 3)} m²`;
+        $("cmpArea").textContent = $t("Con A = {0} m²", f(A, 3));
         $("cmpBody").innerHTML = S.cmp.map((r, i) => `<tr${i === 4 ? ' class="cur"' : ""}>${r.map((c) => `<td>${c}</td>`).join("")}</tr>`).join("");
 
-        $("chartTitle").textContent = B ? "V/V₀ y Q/Q₀ con D fijo" : sec === "circular" ? "Curvas P y R frente a y/D, con A constante" : `Curvas P(y) y R(y) con A${sec === "trapezoidal" ? " y z constantes" : " constante"}`;
+        $("chartTitle").textContent = B ? $t("V/V₀ y Q/Q₀ con D fijo") : sec === "circular" ? $t("Curvas P y R frente a y/D, con A constante") : $t("Curvas P(y) y R(y) con A{0}", sec === "trapezoidal" ? $t(" y z constantes") : $t(" constante"));
         const li = (c, t2, dash) => `<span class="legend-item"><span class="swatch line" style="background: ${dash ? `repeating-linear-gradient(90deg, ${c} 0 4px, transparent 4px 8px)` : c};"></span><span>${t2}</span></span>`;
         $("chartLegend").innerHTML = B
-          ? li("#3f8f6b", "<i>V</i>/<i>V</i><sub>0</sub>") + li("#b5523b", "<i>Q</i>/<i>Q</i><sub>0</sub>") + li("#3f8f6b", "Máximos", true)
-          : li("#d99a00", "Perímetro mojado <i>P</i> (eje izquierdo)") + li("#111827", "Radio hidráulico <i>R</i> (eje derecho)") + li("#3f8f6b", "MEH (<i>dP</i>/<i>dy</i> = 0)", true);
+          ? li("#3f8f6b", "<i>V</i>/<i>V</i><sub>0</sub>") + li("#b5523b", "<i>Q</i>/<i>Q</i><sub>0</sub>") + li("#3f8f6b", $t("Máximos"), true)
+          : li("#d99a00", $t("Perímetro mojado <i>P</i> (eje izquierdo)")) + li("#111827", $t("Radio hidráulico <i>R</i> (eje derecho)")) + li("#3f8f6b", "MEH (<i>dP</i>/<i>dy</i> = 0)", true);
         $("chartCaption").innerHTML = B
-          ? "Con <i>D</i> fijo el área cambia con el llenado. Por eso los máximos no están en <i>y</i>/<i>D</i> = 0.50."
-          : "Con <i>A</i> constante, el mínimo de <i>P</i> coincide con el máximo de <i>R</i> = <i>A</i>/<i>P</i>, justo donde <i>dP</i>/<i>dy</i> = 0.";
+          ? $t("Con <i>D</i> fijo el área cambia con el llenado. Por eso los máximos no están en <i>y</i>/<i>D</i> = 0.50.")
+          : $t("Con <i>A</i> constante, el mínimo de <i>P</i> coincide con el máximo de <i>R</i> = <i>A</i>/<i>P</i>, justo donde <i>dP</i>/<i>dy</i> = 0.");
         theory(sec, B);
       }
 
       function theory(sec, B) {
         $("theoryBox").innerHTML = {
-          rectangular: `
+          rectangular: $t(`
             <h3>Deducción analítica (sección rectangular)</h3>
             <div>Con <strong>A = b · y = cte</strong> ⇒ <strong>b = A/y</strong>:</div>
             <code class="formula-pill">P(y) = A/y + 2y &nbsp;⇒&nbsp; dP/dy = −A/y² + 2 = 0</code>
             <div>Igualando a cero: <strong>A = 2y²</strong> ⇒ <strong>b = 2y</strong> (medio cuadrado).</div>
-            <div>Radio hidráulico óptimo: <strong>R = y/2 = √(A/8)</strong>.</div>`,
-          trapezoidal: `
+            <div>Radio hidráulico óptimo: <strong>R = y/2 = √(A/8)</strong>.</div>`),
+          trapezoidal: $t(`
             <h3>Deducción analítica (sección trapezoidal)</h3>
             <div>Con <strong>A = (b + z·y)·y = cte</strong> ⇒ <strong>b = A/y − z·y</strong>:</div>
             <code class="formula-pill">P(y) = A/y − z·y + 2y√(1+z²) &nbsp;⇒&nbsp; dP/dy = 0</code>
             <div>Óptimo para un talud <em>z</em> dado: <strong>b = 2y(√(1+z²) − z)</strong>, con <strong>R = y/2 = ½·√(A/(2√(1+z²) − z))</strong>.</div>
-            <div class="pedagogical-note"><strong>Óptimo global (dP/dz = 0):</strong> si también se optimiza el talud, resulta <strong>z = 1/√3 ≈ 0.577</strong> (paredes a 60°), la mitad de un hexágono regular.</div>`,
-          triangular: `
+            <div class="pedagogical-note"><strong>Óptimo global (dP/dz = 0):</strong> si también se optimiza el talud, resulta <strong>z = 1/√3 ≈ 0.577</strong> (paredes a 60°), la mitad de un hexágono regular.</div>`),
+          triangular: $t(`
             <h3>Deducción analítica (sección triangular)</h3>
             <div>Con <strong>A = z · y² = cte</strong> ⇒ <strong>z = A/y²</strong>:</div>
             <code class="formula-pill">P(y) = 2y√(1+z²) = 2√(y² + A²/y²) &nbsp;⇒&nbsp; dP/dy = 0</code>
             <div>Derivando respecto a <em>y</em>: <strong>y⁴ = A²</strong> ⇒ <strong>z = 1</strong> (ángulo del vértice β = 90°).</div>
-            <div>Radio hidráulico óptimo: <strong>R = y/(2√2) = √(A/8)</strong>.</div>`,
-          circular: B ? `
+            <div>Radio hidráulico óptimo: <strong>R = y/(2√2) = √(A/8)</strong>.</div>`),
+          circular: B ? $t(`
             <h3>Diámetro fijo (caso B)</h3>
             <div>El área cambia con el llenado. Con Manning y <em>n</em> constante:</div>
             <code class="formula-pill">V/V₀ = (R/R₀)<sup>2/3</sup> &nbsp;|&nbsp; Q/Q₀ = (A/A₀)(R/R₀)<sup>2/3</sup></code>
             <div>• <strong>y/D = 0.813 (θ = 257.5°):</strong> dR/dθ = 0, velocidad máxima.</div>
             <div>• <strong>y/D = 0.938 (θ = 302.4°):</strong> caudal máximo.</div>
-            <div class="pedagogical-note">En <strong>y/D = 0.50</strong>, R = D/4, igual que a tubo lleno. Con D fijo ese punto no es un óptimo.</div>` : `
+            <div class="pedagogical-note">En <strong>y/D = 0.50</strong>, R = D/4, igual que a tubo lleno. Con D fijo ese punto no es un óptimo.</div>`) : $t(`
             <h3>Área constante, D libre (caso A)</h3>
             <div>Para cada θ hay un único diámetro:</div>
             <code class="formula-pill">D = √(8A/(θ − sen θ)) &nbsp;|&nbsp; P = D·θ/2 = √(2A)·θ/√(θ − sen θ)</code>
             <div><strong>dP/dθ = 0</strong> ocurre en <strong>θ = π (180°)</strong>: el <strong>semicírculo</strong>, con y = D/2 y R = D/4 = √(A/(2π)).</div>
             <div>Como D también varía con θ: <strong>dP/dy = (dP/dθ)/(dy/dθ)</strong>, con</div>
-            <code class="formula-pill">dy/dθ = (D/4)·[sen(θ/2) − (1 − cos(θ/2))(1 − cos θ)/(θ − sen θ)]</code>`
+            <code class="formula-pill">dy/dθ = (D/4)·[sen(θ/2) − (1 − cos(θ/2))(1 − cos θ)/(θ − sen θ)]</code>`)
         }[sec];
       }
 
@@ -1531,7 +1563,7 @@
       function setZ(z) {
         if (applyParam("z", z)) {
           Object.assign(state.params.trapezoidal, optTrap(state.A, z));
-          showToast(`Con z = ${f(z, 2)} el tirante anterior no era posible: se muestra el óptimo para ese talud`);
+          showToast($t("Con z = {0} el tirante anterior no era posible: se muestra el óptimo para ese talud", f(z, 2)));
         }
       }
       $("selSoil").addEventListener("change", () => { const t = SOILS_Z[$("selSoil").value]; if (t) setZ(t[3]); setupSection(); });
@@ -1546,72 +1578,96 @@
         SIMHID.resetFields($("inputs"));
         $("selSoil").value = "otro";
         goTab(sec); // conserva la pestaña abierta; lo demás vuelve a su valor inicial
-        showToast("Valores iniciales restablecidos en las cuatro secciones");
+        showToast($t("Valores iniciales restablecidos en las cuatro secciones"));
       });
 
       // =========================================================================
       // 9. EXPORTACIÓN
       // =========================================================================
-      const NAME = { rectangular: "rectangular", trapezoidal: "trapezoidal", triangular: "triangular", circular: "circular" };
+      const NAME = { rectangular: $t("rectangular"), trapezoidal: "trapezoidal", triangular: "triangular", circular: "circular" };
       function inputRows() {
         const { sec, p, res, B } = S;
-        const rows = [["Sección", NAME[sec]], ["Modo", sec === "circular" ? $("selCase").selectedOptions[0].textContent : state.constArea ? "Área constante" : "Dimensiones libres"]];
-        if (isConst()) rows.push(["Área hidráulica A (m²)", f(state.A, 3)]);
-        if (sec === "circular") { if (B) rows.push(["Diámetro interno D (m)", f(p.DB, 3)]); rows.push(["Relación de llenado y/D", f(p.r, 3)]); }
+        const rows = [[$t("Sección"), NAME[sec]], [$t("Modo"), sec === "circular" ? $("selCase").selectedOptions[0].textContent : state.constArea ? $t("Área constante") : $t("Dimensiones libres")]];
+        if (isConst()) rows.push([$t("Área hidráulica A (m²)"), f(state.A, 3)]);
+        if (sec === "circular") { if (B) rows.push([$t("Diámetro interno D (m)"), f(p.DB, 3)]); rows.push([$t("Relación de llenado y/D"), f(p.r, 3)]); }
         else {
-          rows.push(["Tirante y (m)", f(p.y, 3)]);
-          if (sec === "trapezoidal") rows.push(["Terreno", $("selSoil").selectedOptions[0].textContent], ["Talud z (H:V)", f(p.z, 3)]);
-          if (!state.constArea) { if (sec !== "triangular") rows.push(["Ancho de solera b (m)", f(p.b, 3)]); else rows.push(["Talud z (H:V)", f(p.z, 3)]); }
+          rows.push([$t("Tirante y (m)"), f(p.y, 3)]);
+          if (sec === "trapezoidal") rows.push([$t("Terreno"), $("selSoil").selectedOptions[0].textContent], [$t("Talud z (H:V)"), f(p.z, 3)]);
+          if (!state.constArea) { if (sec !== "triangular") rows.push([$t("Ancho de solera b (m)"), f(p.b, 3)]); else rows.push([$t("Talud z (H:V)"), f(p.z, 3)]); }
         }
         return rows;
       }
       function resultRows() {
         const { sec, p, res, B } = S, r = [];
-        if (sec === "circular") r.push(["Diámetro interno D (m)", f(res.D, 3)], ["Tirante y (m)", f(res.y, 3)], ["Ángulo central θ (°)", f(res.thetaDeg, 1)]);
+        if (sec === "circular") r.push([$t("Diámetro interno D (m)"), f(res.D, 3)], [$t("Tirante y (m)"), f(res.y, 3)], [$t("Ángulo central θ (°)"), f(res.thetaDeg, 1)]);
         else {
-          if (sec !== "triangular") r.push(["Ancho de solera b (m)", f(p.b, 3)]);
-          else r.push(["Talud z (H:V)", f(p.z, 3)], ["Ángulo del vértice β (°)", f(res.vertexAngleDeg, 1)]);
+          if (sec !== "triangular") r.push([$t("Ancho de solera b (m)"), f(p.b, 3)]);
+          else r.push([$t("Talud z (H:V)"), f(p.z, 3)], [$t("Ángulo del vértice β (°)"), f(res.vertexAngleDeg, 1)]);
         }
-        r.push(["Área hidráulica A (m²)", f(res.A, 4)], ["Perímetro mojado P (m)", f(res.P, 4)], ["Radio hidráulico R (m)", f(res.R, 4)], [B ? "R máximo para este D (m)" : "R óptimo para esta área (m)", f(res.rOpt, 4)], ["Espejo de agua T (m)", f(res.T, 4)]);
+        r.push([$t("Área hidráulica A (m²)"), f(res.A, 4)], [$t("Perímetro mojado P (m)"), f(res.P, 4)], [$t("Radio hidráulico R (m)"), f(res.R, 4)], [B ? $t("R máximo para este D (m)") : $t("R óptimo para esta área (m)"), f(res.rOpt, 4)], [$t("Espejo de agua T (m)"), f(res.T, 4)]);
         if (B) r.push(["V/V_{0}", f(res.v, 3)], ["Q/Q_{0}", f(res.q, 3)]);
-        else r.push(["dP/dy", res.isOptimal ? "≈ 0" : f(res.dPdy, 3)], ["Q/Q_{óptimo}", f(S.qr, 3)]);
+        else r.push(["dP/dy", res.isOptimal ? "≈ 0" : f(res.dPdy, 3)], [$t("Q/Q_{óptimo}"), f(S.qr, 3)]);
         return r;
       }
-      const CMP_HEAD = ["Sección óptima", "P/√A", "Exceso sobre el semicírculo", "P (m)", "R (m)"];
+      const CMP_HEAD = [$t("Sección óptima"), "P/√A", $t("Exceso sobre el semicírculo"), "P (m)", "R (m)"];
       function exportCSV() {
         const d = chartData();
         return SIMHID.csv(`simhid_maxima_eficiencia_${S.sec}.csv`, TOOL, [
-          { t: "Datos de entrada", rows: inputRows() },
-          { t: "Resultados", rows: [...resultRows(), ["Estado", S.status]] },
-          { t: "Comparación entre secciones óptimas", rows: [CMP_HEAD, ...S.cmp] },
-          { t: "Curvas", rows: [d.B ? ["y/D", "V/V_{0}", "Q/Q_{0}"] : [d.xl, "P (m)", "R (m)"], ...d.pts.filter((_, i) => i % 4 === 0).map((q) => [q.x.toFixed(4), q.a.toFixed(4), q.b.toFixed(4)])] }
+          { t: $t("Datos de entrada"), rows: inputRows() },
+          { t: $t("Resultados"), rows: [...resultRows(), [$t("Estado"), S.status]] },
+          { t: $t("Comparación entre secciones óptimas"), rows: [CMP_HEAD, ...S.cmp] },
+          { t: $t("Curvas"), rows: [d.B ? ["y/D", "V/V_{0}", "Q/Q_{0}"] : [d.xl, "P (m)", "R (m)"], ...d.pts.filter((_, i) => i % 4 === 0).map((q) => [q.x.toFixed(4), q.a.toFixed(4), q.b.toFixed(4)])] }
         ]);
       }
-      function exportPNG() {
-        const c1 = document.createElement("canvas"), c2 = document.createElement("canvas");
-        drawChannelCanvas(c1, 900, 560);
-        drawChart(c2, 690, 290);
+      // Las figuras se vuelven a dibujar a la resolución de la imagen exportada
+      function figSection() { const c = document.createElement("canvas"); drawChannelCanvas(c, 900, 560, 5); return { img: c, w: 900, h: 560 }; }
+      function figChart() { const c = document.createElement("canvas"); drawChart(c, 690, 290, 6); return { img: c, w: 690, h: 290 }; }
+      function legend(section, curves) {
         const semi = !$("legendExtraItem").hidden && $("chkInscribed").checked;
+        return [
+          { color: "#d99a00", label: $t("Perímetro mojado P") + (section && curves && !S.B ? $t(" (dibujo y curva)") : ""), use: section || !S.B },
+          { color: "#2f6f9f", label: $t("Espejo de agua T"), use: section },
+          { color: "#9ca3af", label: $("legendDry").textContent, use: section },
+          { color: "#3f8f6b", dash: [6, 4], label: $("legendSemi").textContent, use: section && semi },
+          { color: "#3f8f6b", label: "V/V₀", use: curves && S.B },
+          { color: "#b5523b", label: "Q/Q₀", use: curves && S.B },
+          { color: "#111827", label: $t("Radio hidráulico R (curva)"), use: curves && !S.B }
+        ].filter((l) => l.use);
+      }
+      function exportPNG() {
         return SIMHID.png({
-          file: `simhid_maxima_eficiencia_${S.sec}.png`, tool: TOOL, title: `Máxima eficiencia hidráulica: sección ${NAME[S.sec]}`,
-          figs: [{ img: c1, w: 900, h: 560 }, { img: c2, w: 690, h: 290, title: $("chartTitle").textContent }],
-          legend: [{ color: "#d99a00", label: S.B ? "Perímetro mojado P" : "Perímetro mojado P (dibujo y curva)" }, { color: "#2f6f9f", label: "Espejo de agua T" }, { color: "#9ca3af", label: $("legendDry").textContent }, ...(semi ? [{ color: "#3f8f6b", dash: [6, 4], label: $("legendSemi").textContent }] : []), ...(S.B ? [{ color: "#3f8f6b", label: "V/V₀" }, { color: "#b5523b", label: "Q/Q₀" }] : [{ color: "#111827", label: "Radio hidráulico R (curva)" }])],
+          file: `simhid_maxima_eficiencia_${S.sec}.png`, tool: TOOL, title: $t("Máxima eficiencia hidráulica: sección {0}", NAME[S.sec]),
+          figs: [figSection(), { ...figChart(), title: $("chartTitle").textContent }],
+          legend: legend(true, true),
           inputs: inputRows(), wideInputs: true,
-          tables: [{ title: "Resultados", head: ["Variable", "Valor"], rows: resultRows(), first: 0.55 }, { title: "Comparación entre secciones óptimas", head: ["Sección", "P/√A", "Exceso", "P (m)", "R (m)"], rows: S.cmp, first: 0.36 }],
+          tables: [{ title: $t("Resultados"), head: [$t("Variable"), $t("Valor")], rows: resultRows(), first: 0.55 }, { title: $t("Comparación entre secciones óptimas"), head: [$t("Sección"), "P/√A", $t("Exceso"), "P (m)", "R (m)"], rows: S.cmp, first: 0.36 }],
           notes: [S.status]
         });
       }
       $("btnExportPng").addEventListener("click", exportPNG);
+      const cardHead = (id) => $(id).closest(".card").querySelector(".card-header");
+      SIMHID.figButton(cardHead("channelCanvas"), $t("Sección transversal"), () => SIMHID.figure({
+        file: `simhid_eficiencia_seccion_${S.sec}_600ppp.png`, tool: TOOL, title: $t("Sección transversal {0}", NAME[S.sec]), fig: figSection(), legend: legend(true, false)
+      }));
+      SIMHID.figButton(cardHead("chartCanvas"), $t("Curvas de optimización"), () => SIMHID.figure({
+        file: `simhid_eficiencia_curvas_${S.sec}_600ppp.png`, tool: TOOL, title: $("chartTitle").textContent, fig: figChart(), legend: legend(false, true)
+      }));
       $("btnExportCsv").addEventListener("click", exportCSV);
 
       let rt = null;
       window.addEventListener("resize", () => { clearTimeout(rt); rt = setTimeout(() => { if (!SIMHID.isBlocked()) refresh(); }, 80); });
 
-      $("selSoil").innerHTML = Object.entries(SOILS_Z).map(([k, t]) => `<option value="${k}">${t[0]}</option>`).join("") + '<option value="otro" selected>Otro valor</option>';
+      $("selSoil").innerHTML = Object.entries(SOILS_Z).map(([k, t]) => `<option value="${k}">${t[0]}</option>`).join("") + $t('<option value="otro" selected>Otro valor</option>');
       SIMHID.enhance($("inputs"), HELP);
       SIMHID.howto("eficiencia");
-      SIMHID.footer(TOOL, "Geometría de la sección con área hidráulica constante; MEH: perímetro mojado mínimo (<i>dP</i>/<i>dy</i> = 0).");
+      SIMHID.footer(TOOL, $t("Geometría de la sección con área hidráulica constante; MEH: perímetro mojado mínimo (<i>dP</i>/<i>dy</i> = 0)."));
       goTab("rectangular");
+      SIMHID_I18N.keep(() => state, (x, put) => {
+        put();
+        const copy = () => JSON.parse(JSON.stringify(x));
+        state = copy(); goTab(x.section);
+        state = copy(); setupSection();
+      });
       if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => { if (!SIMHID.isBlocked()) refresh(); });
     })();
   </script>

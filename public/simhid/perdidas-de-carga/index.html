@@ -6,7 +6,8 @@
   <title>Pérdidas de carga · SIMHID · Smart Water Network UTPL</title>
   <meta name="description" content="Simulador de pérdidas de carga en tuberías a presión: Darcy–Weisbach, Hazen–Williams y Chézy–Manning, con líneas de energía y piezométrica." />
   <link rel="icon" type="image/svg+xml" href="../assets/favicon.svg" />
-  <link rel="stylesheet" href="../assets/simhid.css?v=1.0.0" />
+  <link rel="stylesheet" href="../assets/simhid.css?v=1.2.0" />
+  <script src="../assets/i18n.js?v=1.2.0"></script>
   <style>
     .main-grid { display: grid; grid-template-columns: 380px 1fr; gap: 20px; align-items: start; }
     .main-grid > div { min-width: 0; }
@@ -121,6 +122,9 @@
         <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 12H5M12 19l-7-7 7-7"/></svg>
         Volver a SIMHID
       </a>
+      <label class="sh-lang" title="Idioma"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c3 3 3 15 0 18M12 3c-3 3-3 15 0 18"/></svg>
+        <select id="langSel" aria-label="Idioma"><option value="es" lang="es" selected>Español</option><option value="en" lang="en">English</option><option value="pt" lang="pt">Português</option></select>
+      </label>
     </div>
   </nav>
 
@@ -465,75 +469,76 @@
 
     <footer class="sh-foot"></footer>
   </main>
-  <script src="../assets/simhid.js?v=1.0.0"></script>
+  <script src="i18n.js?v=1.2.0"></script>
+  <script src="../assets/simhid.js?v=1.2.0"></script>
   <script>
     const { $, f, html, svg: rich, WATER } = SIMHID;
     const g = 9.81;
-    const TOOL = "Pérdidas de carga";
+    const TOOL = $t("Pérdidas de carga");
 
     // rol: entrada (en x = 0), valvula (en x = L) o tramo (posición libre)
     const FITTINGS_0 = [
-      { id: "val_comp_ab", name: "Válvula de compuerta (totalmente abierta)", desc: "K ≈ 0.15 – 0.20", k: 0.19, count: 1, rol: "valvula" },
-      { id: "val_comp_50", name: "Válvula de compuerta (50 % abierta)", desc: "K ≈ 2.1; otras fuentes dan hasta 5.6", k: 2.1, count: 0, rol: "valvula" },
-      { id: "val_bola", name: "Válvula de bola (abierta)", desc: "K ≈ 0.05", k: 0.05, count: 0, rol: "tramo" },
-      { id: "val_globo", name: "Válvula de globo (abierta)", desc: "K ≈ 6 – 10", k: 10, count: 0, rol: "tramo" },
-      { id: "val_ret", name: "Válvula de retención (bisagra)", desc: "K ≈ 2.00 – 2.50", k: 2.3, count: 0, rol: "tramo" },
-      { id: "codo_90_std", name: "Codo 90° estándar (radio corto)", desc: "K ≈ 0.30 (bridado) – 1.50 (roscado)", k: 0.9, count: 2, rol: "tramo" },
-      { id: "codo_90_largo", name: "Codo 90° de radio largo (R/D ≥ 1.5)", desc: "K ≈ 0.20 (bridado) – 0.70 (roscado)", k: 0.6, count: 0, rol: "tramo" },
-      { id: "codo_45", name: "Codo 45° estándar", desc: "K ≈ 0.20 – 0.40", k: 0.4, count: 1, rol: "tramo" },
-      { id: "codo_225", name: "Codo 22.5° (1/16)", desc: "K ≈ 0.20", k: 0.2, count: 0, rol: "tramo" },
-      { id: "te_dir", name: "Te, flujo en línea (paso directo)", desc: "K ≈ 0.20 (bridada) – 0.90 (roscada)", k: 0.6, count: 0, rol: "tramo" },
-      { id: "te_ramal", name: "Te, flujo por el ramal (90°)", desc: "K ≈ 1.00 (bridada) – 2.00 (roscada)", k: 1.8, count: 0, rol: "tramo" },
-      { id: "ye_45", name: "Ye de 45°, bifurcación o unión", desc: "K ≈ 0.50 – 0.80", k: 0.65, count: 0, rol: "tramo" },
-      { id: "entrada_borde", name: "Entrada desde el tanque (borde agudo)", desc: "K ≈ 0.50", k: 0.5, count: 1, rol: "entrada" },
-      { id: "entrada_redond", name: "Entrada desde el tanque (redondeada)", desc: "K ≈ 0.04 – 0.25", k: 0.12, count: 0, rol: "entrada" }
+      { id: "val_comp_ab", name: $t("Válvula de compuerta (totalmente abierta)"), desc: "K ≈ 0.15 – 0.20", k: 0.19, count: 1, rol: "valvula" },
+      { id: "val_comp_50", name: $t("Válvula de compuerta (50 % abierta)"), desc: $t("K ≈ 2.1; otras fuentes dan hasta 5.6"), k: 2.1, count: 0, rol: "valvula" },
+      { id: "val_bola", name: $t("Válvula de bola (abierta)"), desc: "K ≈ 0.05", k: 0.05, count: 0, rol: "tramo" },
+      { id: "val_globo", name: $t("Válvula de globo (abierta)"), desc: "K ≈ 6 – 10", k: 10, count: 0, rol: "tramo" },
+      { id: "val_ret", name: $t("Válvula de retención (bisagra)"), desc: "K ≈ 2.00 – 2.50", k: 2.3, count: 0, rol: "tramo" },
+      { id: "codo_90_std", name: $t("Codo 90° estándar (radio corto)"), desc: $t("K ≈ 0.30 (bridado) – 1.50 (roscado)"), k: 0.9, count: 2, rol: "tramo" },
+      { id: "codo_90_largo", name: $t("Codo 90° de radio largo (R/D ≥ 1.5)"), desc: $t("K ≈ 0.20 (bridado) – 0.70 (roscado)"), k: 0.6, count: 0, rol: "tramo" },
+      { id: "codo_45", name: $t("Codo 45° estándar"), desc: "K ≈ 0.20 – 0.40", k: 0.4, count: 1, rol: "tramo" },
+      { id: "codo_225", name: $t("Codo 22.5° (1/16)"), desc: "K ≈ 0.20", k: 0.2, count: 0, rol: "tramo" },
+      { id: "te_dir", name: $t("Te, flujo en línea (paso directo)"), desc: $t("K ≈ 0.20 (bridada) – 0.90 (roscada)"), k: 0.6, count: 0, rol: "tramo" },
+      { id: "te_ramal", name: $t("Te, flujo por el ramal (90°)"), desc: $t("K ≈ 1.00 (bridada) – 2.00 (roscada)"), k: 1.8, count: 0, rol: "tramo" },
+      { id: "ye_45", name: $t("Ye de 45°, bifurcación o unión"), desc: "K ≈ 0.50 – 0.80", k: 0.65, count: 0, rol: "tramo" },
+      { id: "entrada_borde", name: $t("Entrada desde el tanque (borde agudo)"), desc: "K ≈ 0.50", k: 0.5, count: 1, rol: "entrada" },
+      { id: "entrada_redond", name: $t("Entrada desde el tanque (redondeada)"), desc: "K ≈ 0.04 – 0.25", k: 0.12, count: 0, rol: "entrada" }
     ];
     let FITTINGS;
 
     const MATERIALS = {
-      pvc: ["PVC y PE", 0.0015, 150, 0.009],
-      acero: ["Acero comercial", 0.045, 140, 0.012],
-      hg: ["Hierro galvanizado", 0.15, 120, 0.016],
-      hf: ["Fundición nueva", 0.26, 130, 0.013],
-      horm: ["Hormigón", 0.3, 130, 0.013]
+      pvc: [$t("PVC y PE"), 0.0015, 150, 0.009],
+      acero: [$t("Acero comercial"), 0.045, 140, 0.012],
+      hg: [$t("Hierro galvanizado"), 0.15, 120, 0.016],
+      hf: [$t("Fundición nueva"), 0.26, 130, 0.013],
+      horm: [$t("Hormigón"), 0.3, 130, 0.013]
     };
 
     // Diámetro interno = externo − 2·espesor. PVC: serie SDR 26 (ISO 4065). Acero: cédula 40 (ASME B36.10M).
     const COMMERCIAL = [
-      { t: "PVC SDR 26 (el nominal es el externo)", p: "PVC DN", s: [[63, 2.5], [75, 2.9], [90, 3.5], [110, 4.2], [125, 4.8], [140, 5.4], [160, 6.2], [200, 7.7], [250, 9.6], [315, 12.1], [355, 13.6], [400, 15.3], [450, 17.2], [500, 19.1], [630, 24.1]].map(([o, e]) => [String(o), o - 2 * e]) },
-      { t: "Acero cédula 40 (nominal en pulgadas)", p: "Acero", s: [["2″", 60.3, 3.91], ["3″", 88.9, 5.49], ["4″", 114.3, 6.02], ["6″", 168.3, 7.11], ["8″", 219.1, 8.18], ["10″", 273.0, 9.27], ["12″", 323.8, 10.31], ["16″", 406.4, 12.7], ["20″", 508, 15.09], ["24″", 610, 17.48]].map(([o, d, e]) => [o, d - 2 * e]) }
+      { t: $t("PVC SDR 26 (el nominal es el externo)"), p: "PVC DN", s: [[63, 2.5], [75, 2.9], [90, 3.5], [110, 4.2], [125, 4.8], [140, 5.4], [160, 6.2], [200, 7.7], [250, 9.6], [315, 12.1], [355, 13.6], [400, 15.3], [450, 17.2], [500, 19.1], [630, 24.1]].map(([o, e]) => [String(o), o - 2 * e]) },
+      { t: $t("Acero cédula 40 (nominal en pulgadas)"), p: $t("Acero"), s: [["2″", 60.3, 3.91], ["3″", 88.9, 5.49], ["4″", 114.3, 6.02], ["6″", 168.3, 7.11], ["8″", 219.1, 8.18], ["10″", 273.0, 9.27], ["12″", 323.8, 10.31], ["16″", 406.4, 12.7], ["20″", 508, 15.09], ["24″", 610, 17.48]].map(([o, d, e]) => [o, d - 2 * e]) }
     ];
 
     const METHODS = [
-      { k: "DW", card: "cardDW", name: "Darcy–Weisbach (f de Colebrook–White)", head: ["Darcy–W.", "(f C–W)"], color: "#2f6f9f", w: 2.2, dash: "" },
-      { k: "SJ", card: "cardSJ", name: "Darcy–Weisbach (f de Swamee–Jain)", head: ["Darcy–W.", "(f S–J)"], color: "#111827", w: 1.5, dash: "8,3,2,3" },
+      { k: "DW", card: "cardDW", name: $t("Darcy–Weisbach (f de Colebrook–White)"), head: ["Darcy–W.", "(f C–W)"], color: "#2f6f9f", w: 2.2, dash: "" },
+      { k: "SJ", card: "cardSJ", name: $t("Darcy–Weisbach (f de Swamee–Jain)"), head: ["Darcy–W.", "(f S–J)"], color: "#111827", w: 1.5, dash: "8,3,2,3" },
       { k: "HW", card: "cardHW", name: "Hazen–Williams", head: ["Hazen–", "Williams"], color: "#d99a00", w: 1.7, dash: "6,3" },
       { k: "CM", card: "cardCM", name: "Chézy–Manning", head: ["Chézy–", "Manning"], color: "#b5523b", w: 1.7, dash: "3,3" }
     ];
 
     const HELP = {
-      zt: { n: "Cota del fondo del tanque (Z_{T}).", d: "Es también la cota de salida de la tubería. Puede ser 0 si la toma como nivel de referencia.", u: "m s.n.m.", r: "−500 a 6500" },
-      ht: { n: "Nivel de agua en el tanque (h_{T}).", d: "Altura del agua sobre el fondo. Se supone constante.", u: "m", r: "0 a 200" },
-      zv: { n: "Cota de la válvula (Z_{V}).", d: "Cota del eje de la tubería en la válvula. Puede ser 0.", u: "m s.n.m.", r: "−500 a 6500" },
-      pv: { n: "Altura de presión en la válvula (P_{V}/γ).", d: "Presión manométrica inmediatamente aguas abajo de la válvula, expresada como altura de agua. Un valor de 0 es descarga a la atmósfera.", u: "m c.a.", r: "−10 a 2000" },
-      l: { n: "Longitud (L).", d: "Longitud real de la tubería entre el tanque y la válvula.", u: "m", r: "0.1 a 1 000 000" },
-      q: { n: "Caudal (Q).", d: "Volumen de agua por unidad de tiempo.", u: "L/s", r: "0.01 a 100 000" },
-      d: { n: "Diámetro.", d: "El cálculo usa el diámetro interno. El nominal suele ser el externo, por eso la lista muestra ambos. Elija «Otro valor» para escribirlo.", u: "mm", r: "10 a 5000", f: "Series de dimensiones ISO 4065 (PVC, SDR 26) y ASME B36.10M (acero, cédula 40)." },
-      mat: { n: "Material.", d: "Carga a la vez los tres coeficientes de rugosidad, para que la comparación entre métodos sea justa.", f: "ε: tabla de rugosidades de Munson et al.; C_{HW} y n: valores usuales de partida." },
-      eps: { n: "Rugosidad absoluta (ε).", d: "Altura media de las asperezas de la pared. La usa Darcy–Weisbach. Un valor de 0 es tubo hidráulicamente liso.", u: "mm", r: "0 a 10" },
-      chw: { n: "Coeficiente de Hazen–Williams (C_{HW}).", d: "Aumenta cuanto más lisa es la tubería. Válido con la fórmula en unidades SI.", r: "50 a 160" },
-      n: { n: "Rugosidad de Manning (n).", d: "Aumenta con la aspereza de la pared.", u: "s/m^{1/3}", r: "0.006 a 0.050" },
-      temp: { n: "Temperatura del agua.", d: "Carga la viscosidad cinemática y el peso específico.", f: "Propiedades usuales del agua a presión atmosférica." },
-      nu: { n: "Viscosidad cinemática (ν).", d: "Interviene en el número de Reynolds.", u: "10^{−6} m²/s", r: "0.3 a 5.0" },
-      gamma: { n: "Peso específico (γ).", d: "Convierte la altura de presión en kPa.", u: "N/m³", r: "9500 a 10 500" }
+      zt: { n: $t("Cota del fondo del tanque (Z_{T})."), d: $t("Es también la cota de salida de la tubería. Puede ser 0 si la toma como nivel de referencia."), u: $t("m s.n.m."), r: "−500 a 6500" },
+      ht: { n: $t("Nivel de agua en el tanque (h_{T})."), d: $t("Altura del agua sobre el fondo. Se supone constante."), u: "m", r: "0 a 200" },
+      zv: { n: $t("Cota de la válvula (Z_{V})."), d: $t("Cota del eje de la tubería en la válvula. Puede ser 0."), u: $t("m s.n.m."), r: "−500 a 6500" },
+      pv: { n: $t("Altura de presión en la válvula (P_{V}/γ)."), d: $t("Presión manométrica inmediatamente aguas abajo de la válvula, expresada como altura de agua. Un valor de 0 es descarga a la atmósfera."), u: $t("m c.a."), r: "−10 a 2000" },
+      l: { n: $t("Longitud (L)."), d: $t("Longitud real de la tubería entre el tanque y la válvula."), u: "m", r: "0.1 a 1 000 000" },
+      q: { n: $t("Caudal (Q)."), d: $t("Volumen de agua por unidad de tiempo."), u: "L/s", r: "0.01 a 100 000" },
+      d: { n: $t("Diámetro."), d: $t("El cálculo usa el diámetro interno. El nominal suele ser el externo, por eso la lista muestra ambos. Elija «Otro valor» para escribirlo."), u: "mm", r: "10 a 5000", f: $t("Series de dimensiones ISO 4065 (PVC, SDR 26) y ASME B36.10M (acero, cédula 40).") },
+      mat: { n: $t("Material."), d: $t("Carga a la vez los tres coeficientes de rugosidad, para que la comparación entre métodos sea justa."), f: $t("ε: tabla de rugosidades de Munson et al.; C_{HW} y n: valores usuales de partida.") },
+      eps: { n: $t("Rugosidad absoluta (ε)."), d: $t("Altura media de las asperezas de la pared. La usa Darcy–Weisbach. Un valor de 0 es tubo hidráulicamente liso."), u: "mm", r: "0 a 10" },
+      chw: { n: $t("Coeficiente de Hazen–Williams (C_{HW})."), d: $t("Aumenta cuanto más lisa es la tubería. Válido con la fórmula en unidades SI."), r: "50 a 160" },
+      n: { n: $t("Rugosidad de Manning (n)."), d: $t("Aumenta con la aspereza de la pared."), u: "s/m^{1/3}", r: "0.006 a 0.050" },
+      temp: { n: $t("Temperatura del agua."), d: $t("Carga la viscosidad cinemática y el peso específico."), f: $t("Propiedades usuales del agua a presión atmosférica.") },
+      nu: { n: $t("Viscosidad cinemática (ν)."), d: $t("Interviene en el número de Reynolds."), u: "10^{−6} m²/s", r: "0.3 a 5.0" },
+      gamma: { n: $t("Peso específico (γ)."), d: $t("Convierte la altura de presión en kPa."), u: "N/m³", r: "9500 a 10 500" }
     };
 
     const NOTES = {
-      Q: "Se calcula con el desnivel y la presión en la válvula.",
-      D: "Se calcula con el caudal y la carga disponible.",
-      L: "Se calcula con el caudal y la carga disponible.",
-      P: "Se calcula con el caudal, el diámetro y la longitud.",
-      E: "Se dan Q, D y L; se obtienen las pérdidas y la presión en la válvula."
+      Q: $t("Se calcula con el desnivel y la presión en la válvula."),
+      D: $t("Se calcula con el caudal y la carga disponible."),
+      L: $t("Se calcula con el caudal y la carga disponible."),
+      P: $t("Se calcula con el caudal, el diámetro y la longitud."),
+      E: $t("Se dan Q, D y L; se obtienen las pérdidas y la presión en la válvula.")
     };
     const FIELD = { Q: "qInput", D: "dInput", L: "lInput", P: "pvInput", E: "pvInput" };
 
@@ -542,15 +547,15 @@
       $("fittingsList").innerHTML = FITTINGS.map((x, i) => `
         <div class="fitting-row">
           <div class="fitting-name">${x.name}<small>${x.desc}</small></div>
-          <input type="number" id="fc${i}" min="0" max="100" step="1" value="${x.count}" oninput="updateFitting(${i})" aria-label="Cantidad: ${x.name}" />
+          <input type="number" id="fc${i}" min="0" max="100" step="1" value="${x.count}" oninput="updateFitting(${i})" aria-label="${$t("Cantidad")}: ${x.name}" />
           <div>
-            <input type="number" id="fk${i}" min="0" max="100" step="0.05" value="${x.k.toFixed(2)}" ${x.custom ? "" : 'readonly class="from-list"'} oninput="updateFitting(${i})" aria-label="K unitario: ${x.name}" />
-            <button type="button" class="k-other" onclick="toggleK(${i})" aria-label="${x.custom ? "Volver al K de la lista" : "Escribir otro K"}: ${x.name}">${x.custom ? "De lista" : "Otro <i>K</i>"}</button>
+            <input type="number" id="fk${i}" min="0" max="100" step="0.05" value="${x.k.toFixed(2)}" ${x.custom ? "" : 'readonly class="from-list"'} oninput="updateFitting(${i})" aria-label="${$t("K unitario")}: ${x.name}" />
+            <button type="button" class="k-other" onclick="toggleK(${i})" aria-label="${x.custom ? $t("Volver al K de la lista") : $t("Escribir otro K")}: ${x.name}">${x.custom ? $t("De lista") : $t("Otro <i>K</i>")}</button>
           </div>
-          ${x.rol === "tramo" ? `<div class="fitting-pos" id="fpw${i}" ${x.count ? "" : "hidden"}>
-            <label for="fp${i}">Distancia desde la entrada, m (opcional${x.count > 1 ? "; separe con «;»" : ""})</label>
-            <input type="text" id="fp${i}" value="${x.pos || ""}" placeholder="p. ej. 60${x.count > 1 ? "; 180" : ""}" oninput="updateFitting(${i})" />
-          </div>` : ""}
+          ${x.rol === "tramo" ? $t(`<div class="fitting-pos" id="fpw{0}" {1}>
+            <label for="fp{2}">Distancia desde la entrada, m (opcional{3})</label>
+            <input type="text" id="fp{4}" value="{5}" placeholder="p. ej. 60{6}" oninput="updateFitting({7})" />
+          </div>`, i, x.count ? "" : "hidden", i, x.count > 1 ? $t("; separe con «;»") : "", i, x.pos || "", x.count > 1 ? "; 180" : "", i) : ""}
           <p class="field-msg" id="fm${i}" data-kind="bad" role="status"></p>
         </div>`).join("");
     }
@@ -585,15 +590,15 @@
       FITTINGS.forEach((x, i) => {
         let err = "";
         const pos = [];
-        if (!Number.isInteger(x.count) || x.count < 0 || x.count > 100) err = "La cantidad debe ser un entero de 0 a 100.";
-        else if (!(x.k >= 0 && x.k <= 100)) err = "K debe estar entre 0 y 100.";
+        if (!Number.isInteger(x.count) || x.count < 0 || x.count > 100) err = $t("La cantidad debe ser un entero de 0 a 100.");
+        else if (!(x.k >= 0 && x.k <= 100)) err = $t("K debe estar entre 0 y 100.");
         else if (x.rol === "tramo" && x.count > 0 && (x.pos || "").trim()) {
           x.pos.split(";").map((s) => s.trim()).filter(Boolean).forEach((s) => {
             const v = Number(s.replace(",", "."));
-            if (!isFinite(v) || v < 0 || (L !== null && v > L)) err = `La distancia debe estar entre 0 y ${L === null ? "L" : SIMHID.trim(L)} m.`;
+            if (!isFinite(v) || v < 0 || (L !== null && v > L)) err = $t("La distancia debe estar entre 0 y {0} m.", L === null ? "L" : SIMHID.trim(L));
             pos.push(v);
           });
-          if (!err && pos.length > x.count) err = "Hay más distancias que accesorios.";
+          if (!err && pos.length > x.count) err = $t("Hay más distancias que accesorios.");
         }
         const m = $("fm" + i);
         if (m.textContent !== err) m.textContent = err;
@@ -649,7 +654,7 @@
       return { m, Q, D: p.D, L: p.L, V, Re, fr, hf, hm, vh, hT: hf + hm, need: hf + hm + vh };
     }
 
-    const TRANS = "la carga pedida cae en el salto entre régimen laminar y turbulento (Re ≈ 2100). Cambie ligeramente D o la presión.";
+    const TRANS = $t("la carga pedida cae en el salto entre régimen laminar y turbulento (Re ≈ 2100). Cambie ligeramente D o la presión.");
     const okRes = (r, H) => Math.abs(r.need - H) / H <= 1e-3;
 
     // H = carga disponible: Z_T + h_T − Z_V − P_V/γ. El balance incluye V²/2g.
@@ -657,29 +662,29 @@
       let hi = 1e-3;
       while (losses(m, hi, p).need < H && hi < 1e5) hi *= 2;
       const r = losses(m, SIMHID.bisect((q) => losses(m, q, p).need, H, 0, hi), p);
-      return okRes(r, H) ? r : { err: "Sin solución: " + TRANS };
+      return okRes(r, H) ? r : { err: $t("Sin solución: ") + TRANS };
     }
     function solveD(m, H, Q, p) {
       const at = (D) => losses(m, Q, { ...p, D });
       const lo = 0.002, hi = 20;
-      if (at(hi).need > H) return { err: "Sin solución: haría falta un diámetro mayor que 20 m. Aumente la carga disponible o reduzca el caudal." };
-      if (at(lo).need < H) return { err: "Sin solución: bastaría un diámetro menor que 2 mm. Aumente el caudal o reduzca la carga disponible." };
+      if (at(hi).need > H) return { err: $t("Sin solución: haría falta un diámetro mayor que 20 m. Aumente la carga disponible o reduzca el caudal.") };
+      if (at(lo).need < H) return { err: $t("Sin solución: bastaría un diámetro menor que 2 mm. Aumente el caudal o reduzca la carga disponible.") };
       const r = at(SIMHID.bisect((D) => -at(D).need, -H, lo, hi));
-      return okRes(r, H) ? r : { err: "Sin solución: " + TRANS };
+      return okRes(r, H) ? r : { err: $t("Sin solución: ") + TRANS };
     }
     function solveL(m, H, Q, p) {
       const one = losses(m, Q, { ...p, L: 1 });
       const L = (H - one.hm - one.vh) / one.hf;
-      if (!(L > 0)) return { err: "Sin solución: la carga de velocidad y los accesorios ya consumen toda la carga disponible. Aumente D o reduzca Q." };
+      if (!(L > 0)) return { err: $t("Sin solución: la carga de velocidad y los accesorios ya consumen toda la carga disponible. Aumente D o reduzca Q.") };
       return losses(m, Q, { ...p, L });
     }
 
     /* ---------- Selección de listas ---------- */
     function fillLists() {
-      $("matSelect").innerHTML = Object.entries(MATERIALS).map(([k, m]) => `<option value="${k}">${m[0]} (ε = ${m[1]} mm)</option>`).join("") + '<option value="otro" selected>Otro valor</option>';
+      $("matSelect").innerHTML = Object.entries(MATERIALS).map(([k, m]) => `<option value="${k}">${m[0]} (ε = ${m[1]} mm)</option>`).join("") + $t('<option value="otro" selected>Otro valor</option>');
       $("tempSelect").innerHTML = Object.entries(WATER).filter(([k]) => k !== "conv").map(([k, w]) => `<option value="${k}">${w.t}</option>`).join("") +
-        '<option value="conv" selected>Convencional</option><option value="otro">Otro valor</option>';
-      $("dSelect").innerHTML = COMMERCIAL.map((c, i) => `<optgroup label="${c.t}">` + c.s.map((s, j) => `<option value="${i}-${j}">${c.p} ${s[0]} (interno ${s[1].toFixed(1)} mm)</option>`).join("") + "</optgroup>").join("") + '<option value="otro" selected>Otro valor</option>';
+        $t('<option value="conv" selected>Convencional</option><option value="otro">Otro valor</option>');
+      $("dSelect").innerHTML = COMMERCIAL.map((c, i) => `<optgroup label="${c.t}">` + c.s.map((s, j) => `<option value="${i}-${j}">${c.p} ${s[0]} (${$t("interno")} ${s[1].toFixed(1)} mm)</option>`).join("") + "</optgroup>").join("") + $t('<option value="otro" selected>Otro valor</option>');
     }
     function onMaterial(silent) {
       const m = MATERIALS[$("matSelect").value];
@@ -749,7 +754,7 @@
       errors.push(...fit.errors);
       $("kTotalVal").textContent = fit.errors.length ? "—" : fit.K.toFixed(2);
       const H0 = v.ztInput + v.htInput;
-      $("hDerived").innerHTML = isFinite(H0) ? `Cota de la superficie libre: <b><i>H</i> = <i>Z<sub>T</sub></i> + <i>h<sub>T</sub></i> = ${f(H0, 1)} m s.n.m.</b>` : "";
+      $("hDerived").innerHTML = isFinite(H0) ? $t("Cota de la superficie libre: <b><i>H</i> = <i>Z<sub>T</sub></i> + <i>h<sub>T</sub></i> = {0} m s.n.m.</b>", f(H0, 1)) : "";
 
       const p = { L: L_in, D: v.dInput / 1000, eps: v.epsInput / 1000, C: v.chwInput, n: v.nInput, nu: v.nuInput * 1e-6, K: fit.K };
       const Q = v.qInput / 1000;
@@ -760,7 +765,7 @@
         } else {
           const H = H0 - v.zvInput - v.pvInput;
           if (H <= 1e-9) {
-            errors.push(`No hay flujo hacia la válvula: la carga disponible es nula o negativa (${f(H, 2)} m). Suba el tanque, baje la válvula o reduzca la presión P_{V}/γ.`);
+            errors.push($t("No hay flujo hacia la válvula: la carga disponible es nula o negativa ({0} m). Suba el tanque, baje la válvula o reduzca la presión P_{V}/γ.", f(H, 2)));
           } else {
             METHODS.forEach((m) => {
               res[m.k] = unk === "Q" ? solveQ(m.k, H, p) : unk === "D" ? solveD(m.k, H, Q, p) : solveL(m.k, H, Q, p);
@@ -801,25 +806,25 @@
     }
 
     const MAIN = {
-      Q: { l: "Caudal Q (L/s)", c: "Caudal <i>Q</i>", s: "Q", u: "L/s", f: (r) => f(r.Q * 1000, 2) },
-      D: { l: "Diámetro interno D (mm)", c: "Diámetro interno <i>D</i>", s: "D", u: "mm", f: (r) => f(r.D * 1000, 1) },
-      L: { l: "Longitud L (m)", c: "Longitud <i>L</i>", s: "L", u: "m", f: (r) => f(r.L, 1) },
-      P: { l: "Altura de presión en la válvula P_{V}/γ (m c.a.)", c: "Altura de presión <i>P<sub>V</sub></i>/<i>γ</i>", s: "P_{V}/γ", u: "m c.a.", f: (r) => f(r.pv, 2) },
-      E: { l: "Pérdida total h_{total} (m)", c: "Pérdida total <i>h</i><sub>total</sub>", s: "h_{total}", u: "m", f: (r) => f(r.hT, 3) }
+      Q: { l: $t("Caudal Q (L/s)"), c: $t("Caudal <i>Q</i>"), s: "Q", u: "L/s", f: (r) => f(r.Q * 1000, 2) },
+      D: { l: $t("Diámetro interno D (mm)"), c: $t("Diámetro interno <i>D</i>"), s: "D", u: "mm", f: (r) => f(r.D * 1000, 1) },
+      L: { l: $t("Longitud L (m)"), c: $t("Longitud <i>L</i>"), s: "L", u: "m", f: (r) => f(r.L, 1) },
+      P: { l: $t("Altura de presión en la válvula P_{V}/γ (m c.a.)"), c: $t("Altura de presión <i>P<sub>V</sub></i>/<i>γ</i>"), s: "P_{V}/γ", u: $t("m c.a."), f: (r) => f(r.pv, 2) },
+      E: { l: $t("Pérdida total h_{total} (m)"), c: $t("Pérdida total <i>h</i><sub>total</sub>"), s: "h_{total}", u: "m", f: (r) => f(r.hT, 3) }
     };
 
     function buildRows() {
       const rows = [
         ["Q", MAIN.Q.l, MAIN.Q.f],
-        ["", "Velocidad media V (m/s)", (r) => f(r.V, 2)],
-        ["", "Número de Reynolds Re", (r) => f(r.Re, 0)],
-        ["", "Factor de fricción f", (r) => (r.fr === null ? "no usa" : f(r.fr, 5))],
-        ["", "Pérdida por fricción h_{f} (m)", (r) => f(r.hf, 3)],
-        ["", "Pérdida en accesorios h_{m} (m)", (r) => f(r.hm, 3)],
-        ["E", "Pérdida total h_{total} (m)", (r) => f(r.hT, 3)],
-        ["", "Carga de velocidad V²/2g (m)", (r) => f(r.vh, 3)],
+        ["", $t("Velocidad media V (m/s)"), (r) => f(r.V, 2)],
+        ["", $t("Número de Reynolds Re"), (r) => f(r.Re, 0)],
+        ["", $t("Factor de fricción f"), (r) => (r.fr === null ? $t("no usa") : f(r.fr, 5))],
+        ["", $t("Pérdida por fricción h_{f} (m)"), (r) => f(r.hf, 3)],
+        ["", $t("Pérdida en accesorios h_{m} (m)"), (r) => f(r.hm, 3)],
+        ["E", $t("Pérdida total h_{total} (m)"), (r) => f(r.hT, 3)],
+        ["", $t("Carga de velocidad V²/2g (m)"), (r) => f(r.vh, 3)],
         ["P", MAIN.P.l, MAIN.P.f],
-        ["", "Presión en la válvula P_{V} (kPa)", (r) => f(r.kpa, 1)]
+        ["", $t("Presión en la válvula P_{V} (kPa)"), (r) => f(r.kpa, 1)]
       ];
       const m = MAIN[S.unk];
       const rest = rows.filter((r) => r[0] !== S.unk);
@@ -834,15 +839,15 @@
         const row = (l, val, c = "") => `<div class="m-row ${c}"><span>${l}</span><strong>${val}</strong></div>`;
         $(m.card).innerHTML =
           row(x.c, `${x.f(r)} ${x.u}`, "m-key") +
-          (S.unk === "Q" ? "" : row("Caudal <i>Q</i>", `${f(r.Q * 1000, 2)} L/s`)) +
-          row("Velocidad media <i>V</i>", `${f(r.V, 2)} m/s`) +
-          (r.fr === null ? "" : row("Factor de fricción <i>f</i>", f(r.fr, 4))) +
-          row("Número de Reynolds", f(r.Re, 0)) +
-          row("Fricción <i>h<sub>f</sub></i>", `${f(r.hf, 3)} m`) +
-          row("Accesorios <i>h<sub>m</sub></i>", `${f(r.hm, 3)} m`) +
-          `<div class="m-total"><span>Pérdida total</span><span>${f(r.hT, 3)} m</span></div>` +
-          row("Carga de velocidad <i>V</i>²/2<i>g</i>", `${f(r.vh, 3)} m`) +
-          row("Presión en la válvula", `${f(r.pv, 2)} m c.a. (${f(r.kpa, 1)} kPa)`);
+          (S.unk === "Q" ? "" : row($t("Caudal <i>Q</i>"), `${f(r.Q * 1000, 2)} L/s`)) +
+          row($t("Velocidad media <i>V</i>"), `${f(r.V, 2)} m/s`) +
+          (r.fr === null ? "" : row($t("Factor de fricción <i>f</i>"), f(r.fr, 4))) +
+          row($t("Número de Reynolds"), f(r.Re, 0)) +
+          row($t("Fricción <i>h<sub>f</sub></i>"), `${f(r.hf, 3)} m`) +
+          row($t("Accesorios <i>h<sub>m</sub></i>"), `${f(r.hm, 3)} m`) +
+          $t("<div class=\"m-total\"><span>Pérdida total</span><span>{0} m</span></div>", f(r.hT, 3)) +
+          row($t("Carga de velocidad <i>V</i>²/2<i>g</i>"), `${f(r.vh, 3)} m`) +
+          row($t("Presión en la válvula"), $t("{0} m c.a. ({1} kPa)", f(r.pv, 2), f(r.kpa, 1)));
       });
     }
 
@@ -854,11 +859,11 @@
       const { unk, res, fit, v, p } = S;
       const d = res.DW;
       $("cmpNote").innerHTML = html({
-        Q: "La pérdida total es casi igual en los cuatro cálculos porque la impone el desnivel; lo que se compara es el Q que cada uno permite. No es idéntica, porque V²/2g cambia con el caudal.",
-        D: "La pérdida total es casi igual en los cuatro cálculos porque la impone el desnivel; lo que se compara es el D que cada uno exige.",
-        L: "La pérdida total es igual en los cuatro cálculos porque la impone el desnivel; lo que se compara es la L que cada uno permite.",
-        P: "Con el mismo caudal, el método que calcula más pérdida deja menos presión en la válvula.",
-        E: "Con el mismo caudal, lo que se compara es la pérdida que calcula cada método."
+        Q: $t("La pérdida total es casi igual en los cuatro cálculos porque la impone el desnivel; lo que se compara es el Q que cada uno permite. No es idéntica, porque V²/2g cambia con el caudal."),
+        D: $t("La pérdida total es casi igual en los cuatro cálculos porque la impone el desnivel; lo que se compara es el D que cada uno exige."),
+        L: $t("La pérdida total es igual en los cuatro cálculos porque la impone el desnivel; lo que se compara es la L que cada uno permite."),
+        P: $t("Con el mismo caudal, el método que calcula más pérdida deja menos presión en la válvula."),
+        E: $t("Con el mismo caudal, lo que se compara es la pérdida que calcula cada método.")
       }[unk]);
 
       // Diámetro comercial superior
@@ -869,13 +874,13 @@
         const H = S.H0 - S.ZV - v.pvInput;
         S.com = COMMERCIAL.map((c) => {
           const s = c.s.find((x) => x[1] >= d.D * 1000);
-          if (!s) return `${c.t.split(" (")[0]}: ningún diámetro de la lista alcanza ${f(d.D * 1000, 1)} mm.`;
+          if (!s) return $t("{0}: ningún diámetro de la lista alcanza {1} mm.", c.t.split(" (")[0], f(d.D * 1000, 1));
           const D = s[1] / 1000;
           const q = solveQ("DW", H, { ...p, L: v.lInput, D });
           const e = losses("DW", d.Q, { ...p, L: v.lInput, D });
-          return `${c.p} ${s[0]} (interno ${f(s[1], 1)} mm): con P_{V}/γ = ${f(v.pvInput, 1)} m pasan ${q.err ? "—" : f(q.Q * 1000, 1)} L/s; con Q = ${f(d.Q * 1000, 1)} L/s la presión sube a ${f(S.H0 - S.ZV - e.need, 2)} m c.a.`;
+          return $t("{0} {1} (interno {2} mm): con P_{V}/γ = {3} m pasan {4} L/s; con Q = {5} L/s la presión sube a {6} m c.a.", c.p, s[0], f(s[1], 1), f(v.pvInput, 1), q.err ? "—" : f(q.Q * 1000, 1), f(d.Q * 1000, 1), f(S.H0 - S.ZV - e.need, 2));
         });
-        com.innerHTML = `<b>Diámetro comercial superior</b> (Darcy–Weisbach, <i>f</i> de Colebrook–White, con la rugosidad elegida)<ul>${S.com.map((c) => `<li>${html(c)}</li>`).join("")}</ul>`;
+        com.innerHTML = $t("<b>Diámetro comercial superior</b> (Darcy–Weisbach, <i>f</i> de Colebrook–White, con la rugosidad elegida)<ul>{0}</ul>", S.com.map((c) => `<li>${html(c)}</li>`).join(""));
       }
 
       const w = [];
@@ -883,30 +888,30 @@
       const h = res.HW, nu = v.nuInput;
       if (!h.err) {
         const a = [];
-        if (h.V > 3) a.push(`V = ${f(h.V, 1)} m/s supera 3 m/s`);
-        if (h.D < 0.05) a.push("D es menor que 50 mm");
-        if (nu < 0.89 || nu > 1.31) a.push("el agua está lejos de 15 °C");
-        if (a.length) w.push(`Hazen–Williams: ${a.join("; ")}. Está fuera de su rango habitual y su resultado es menos confiable.`);
+        if (h.V > 3) a.push($t("V = {0} m/s supera 3 m/s", f(h.V, 1)));
+        if (h.D < 0.05) a.push($t("D es menor que 50 mm"));
+        if (nu < 0.89 || nu > 1.31) a.push($t("el agua está lejos de 15 °C"));
+        if (a.length) w.push($t("Hazen–Williams: {0}. Está fuera de su rango habitual y su resultado es menos confiable.", a.join("; ")));
       }
       ok.forEach((r) => {
-        if (r.Re < 2100 && (r.m === "HW" || r.m === "CM")) w.push(`${r.name}: régimen laminar (Re = ${f(r.Re, 0)}). Esta ecuación no se aplica.`);
+        if (r.Re < 2100 && (r.m === "HW" || r.m === "CM")) w.push($t("{0}: régimen laminar (Re = {1}). Esta ecuación no se aplica.", r.name, f(r.Re, 0)));
       });
-      if (d.Re < 2100) w.push(`Darcy–Weisbach: régimen laminar (Re = ${f(d.Re, 0)}). Se usa f = 64/Re.`);
-      else if (d.Re <= 4000) w.push(`Zona de transición (Re = ${f(d.Re, 0)}): f incierto; resultado solo orientativo.`);
+      if (d.Re < 2100) w.push($t("Darcy–Weisbach: régimen laminar (Re = {0}). Se usa f = 64/Re.", f(d.Re, 0)));
+      else if (d.Re <= 4000) w.push($t("Zona de transición (Re = {0}): f incierto; resultado solo orientativo.", f(d.Re, 0)));
       const s = res.SJ;
       if (!s.err && s.Re >= 2100) {
         const rel = p.eps / s.D;
-        if (s.Re < 5e3 || s.Re > 1e8 || rel < 1e-6 || rel > 1e-2) w.push(`Factor f de Swamee–Jain: Re = ${f(s.Re, 0)} y ε/D = ${rel ? rel.toExponential(1).replace("e-", "×10^{−") + "}" : "0"} están fuera de su rango de validez (5×10^{3} a 10^{8} y 10^{−6} a 10^{−2}).`);
+        if (s.Re < 5e3 || s.Re > 1e8 || rel < 1e-6 || rel > 1e-2) w.push($t("Factor f de Swamee–Jain: Re = {0} y ε/D = {1} están fuera de su rango de validez (5×10^{3} a 10^{8} y 10^{−6} a 10^{−2}).", f(s.Re, 0), rel ? rel.toExponential(1).replace("e-", "×10^{−") + "}" : "0"));
       }
       const ab = FITTINGS.find((x) => x.id === "val_comp_ab").count, me = FITTINGS.find((x) => x.id === "val_comp_50");
-      if (ab > 0 && me.count > 0) w.push("La válvula de compuerta figura abierta y a media apertura a la vez. Deje una sola condición.");
+      if (ab > 0 && me.count > 0) w.push($t("La válvula de compuerta figura abierta y a media apertura a la vez. Deje una sola condición."));
       if (me.count > 0 && unk === "Q") {
         const K2 = p.K + me.count * (5.6 - me.k);
         const q2 = solveQ("DW", S.H0 - S.ZV - v.pvInput, { ...p, K: K2 });
-        if (!q2.err) w.push(`Sensibilidad a K de la compuerta a media apertura: con K = ${f(me.k, 2)} el caudal es ${f(d.Q * 1000, 1)} L/s; con K = 5.6, ${f(q2.Q * 1000, 1)} L/s. El valor depende del diseño de la válvula.`);
+        if (!q2.err) w.push($t("Sensibilidad a K de la compuerta a media apertura: con K = {0} el caudal es {1} L/s; con K = 5.6, {2} L/s. El valor depende del diseño de la válvula.", f(me.k, 2), f(d.Q * 1000, 1), f(q2.Q * 1000, 1)));
       }
-      if (FITTINGS.filter((x) => x.rol === "entrada").reduce((a, x) => a + x.count, 0) > 1) w.push("Hay más de una entrada desde el tanque. Un solo tubo tiene una sola entrada.");
-      if (unk === "L" && fit.usedPos) w.push("Con L como incógnita no se usan las distancias de los accesorios: sus pérdidas se reparten a lo largo del tramo.");
+      if (FITTINGS.filter((x) => x.rol === "entrada").reduce((a, x) => a + x.count, 0) > 1) w.push($t("Hay más de una entrada desde el tanque. Un solo tubo tiene una sola entrada."));
+      if (unk === "L" && fit.usedPos) w.push($t("Con L como incógnita no se usan las distancias de los accesorios: sus pérdidas se reparten a lo largo del tramo."));
 
       // Presión mínima a lo largo del tubo
       S.min = {};
@@ -915,28 +920,28 @@
       if (neg.length) {
         const q = neg.reduce((a, m) => (S.min[m.k].p < S.min[a.k].p ? m : a));
         const mn = S.min[q.k];
-        w.push(`Presión manométrica negativa: riesgo de entrada de aire y cavitación. Mínimo de ${f(mn.p, 2)} m c.a. a ${f(mn.x, 1)} m de la entrada (${q.name}). A la altitud de Loja, unos 2060 m, la presión atmosférica es de cerca de 8.0 m c.a., no de 10.33 m: el margen real es menor que a nivel del mar.`);
-        if (mn.p < -10.33) w.push("Una presión manométrica inferior a −10.33 m c.a. es físicamente imposible: ese caudal no puede ocurrir con este trazado.");
+        w.push($t("Presión manométrica negativa: riesgo de entrada de aire y cavitación. Mínimo de {0} m c.a. a {1} m de la entrada ({2}). A la altitud de Loja, unos 2060 m, la presión atmosférica es de cerca de 8.0 m c.a., no de 10.33 m: el margen real es menor que a nivel del mar.", f(mn.p, 2), f(mn.x, 1), q.name));
+        if (mn.p < -10.33) w.push($t("Una presión manométrica inferior a −10.33 m c.a. es físicamente imposible: ese caudal no puede ocurrir con este trazado."));
       }
       S.warn = w;
       SIMHID.notices("notices", w);
 
       const loc = fit.local.reduce((a, x) => a + x.K, 0);
       S.lossRows = [
-        ["Fricción", f(d.hf, 2)],
-        [`Entrada (K = ${f(fit.ent, 2)})`, f(fit.ent * d.vh, 2)],
-        [`Otros accesorios del tramo (K = ${f(fit.dist + loc, 2)})`, f((fit.dist + loc) * d.vh, 2)],
-        [`Válvula (K = ${f(fit.val, 2)})`, f(fit.val * d.vh, 2)],
-        ["Pérdida total", f(d.hT, 2)],
-        ["Carga de velocidad V²/2g", f(d.vh, 2)],
-        ["Total: carga entre el tanque y la presión en la válvula", f(d.need, 2)]
+        [$t("Fricción"), f(d.hf, 2)],
+        [$t("Entrada (K = {0})", f(fit.ent, 2)), f(fit.ent * d.vh, 2)],
+        [$t("Otros accesorios del tramo (K = {0})", f(fit.dist + loc, 2)), f((fit.dist + loc) * d.vh, 2)],
+        [$t("Válvula (K = {0})", f(fit.val, 2)), f(fit.val * d.vh, 2)],
+        [$t("Pérdida total"), f(d.hT, 2)],
+        [$t("Carga de velocidad V²/2g"), f(d.vh, 2)],
+        [$t("Total: carga entre el tanque y la presión en la válvula"), f(d.need, 2)]
       ];
       $("lossBody").innerHTML = S.lossRows.map((r) => `<tr><td>${html(r[0])}</td><td>${r[1]}</td></tr>`).join("");
       const e = energy(d);
       const p0 = e[1].E - d.vh - S.ZT;
-      $("profileNote").innerHTML = html(`P/γ al inicio del tubo: ${f(p0, 2)} m · en la válvula: ${f(d.pv, 2)} m · mínima en el tramo: ${f(S.min.DW.p, 2)} m. ` +
-        (fit.dist > 0 ? "Las pérdidas de los demás accesorios se muestran repartidas a lo largo del tramo, porque no se ha indicado su posición. En la realidad cada una es un descenso localizado. " : "") +
-        (unk === "L" ? "Cada método tiene su propia longitud; el eje horizontal es relativo (x/L)." : ""));
+      $("profileNote").innerHTML = html($t("P/γ al inicio del tubo: {0} m · en la válvula: {1} m · mínima en el tramo: {2} m. ", f(p0, 2), f(d.pv, 2), f(S.min.DW.p, 2)) +
+        (fit.dist > 0 ? $t("Las pérdidas de los demás accesorios se muestran repartidas a lo largo del tramo, porque no se ha indicado su posición. En la realidad cada una es un descenso localizado. ") : "") +
+        (unk === "L" ? $t("Cada método tiene su propia longitud; el eje horizontal es relativo (x/L).") : ""));
     }
 
     /* ---------- Perfil ---------- */
@@ -1004,8 +1009,8 @@
       if (unk === "L") [0, 0.25, 0.5, 0.75, 1].forEach((s) => tick.push([s, s === 0 ? "0" : s === 1 ? "L" : `${s} L`]));
       else { const sx = SIMHID.niceStep(L, 5), dx = sx < 1 ? 2 : 0; for (let x = 0; x <= L * 1.0001; x += sx) tick.push([x / L, f(x, dx)]); }
       tick.forEach(([s, t]) => { h += `<line x1="${n1(X(s))}" y1="${yB}" x2="${n1(X(s))}" y2="${yB + 4}" stroke="#9ca3af" /><text x="${n1(X(s))}" y="${yB + 16}" font-size="10" fill="#6b7280" text-anchor="middle">${t}</text>`; });
-      h += `<text x="${(x0 + x1) / 2}" y="${yB + 36}" font-size="11" font-weight="500" fill="#6b7280" text-anchor="middle">Distancia desde la entrada, x${unk === "L" ? "/L" : " (m)"}</text>
-        <text x="14" y="194" font-size="11" font-weight="500" fill="#6b7280" transform="rotate(-90 14 194)" text-anchor="middle">Cota (m s.n.m.)</text>`;
+      h += `<text x="${(x0 + x1) / 2}" y="${yB + 36}" font-size="11" font-weight="500" fill="#6b7280" text-anchor="middle">${$t("Distancia desde la entrada, x")}${unk === "L" ? "/L" : " (m)"}</text>
+        <text x="14" y="194" font-size="11" font-weight="500" fill="#6b7280" transform="rotate(-90 14 194)" text-anchor="middle">${$t("Cota (m s.n.m.)")}</text>`;
 
       // Zona de presión negativa (Darcy–Weisbach, f de Colebrook–White)
       const d = res.DW, e = energy(d);
@@ -1022,8 +1027,9 @@
       h += `<rect x="82" y="${n1(Y(H0))}" width="${x0 - 82}" height="${n1(Y(ZT) - Y(H0))}" fill="rgba(47,111,159,.2)" />
         <path d="M 82 ${n1(Y(H0 + free))} V ${n1(Y(ZT))} H ${x0} V ${n1(Y(H0 + free))}" fill="none" stroke="#374151" stroke-width="1.8" />
         <line x1="82" y1="${n1(Y(H0))}" x2="${x0}" y2="${n1(Y(H0))}" stroke="#2f6f9f" stroke-width="1.6" />`;
-      h += `<text x="${x0 + 8}" y="${n1(Y(H0) - 8)}" font-size="11" font-weight="600" fill="#24577d">${rich(`H = Z_{T} + h_{T} = ${f(H0, 1)} m`)}</text>
-        <text x="116" y="${n1(Math.min(Y(ZT) + 14, yB - 4))}" font-size="10.5" font-weight="600" fill="#374151" text-anchor="middle">Tanque</text>`;
+      // Fondo blanco: la cuadrícula no cruza el rótulo
+      h += `<rect id="levelBg" x="${x0 + 5}" y="${n1(Y(H0) - 18)}" width="150" height="14" fill="#fff" /><text id="levelText" x="${x0 + 8}" y="${n1(Y(H0) - 8)}" font-size="11" font-weight="600" fill="#24577d">${rich(`H = Z_{T} + h_{T} = ${f(H0, 1)} m`)}</text>
+        <rect x="95" y="${n1(Math.min(Y(ZT) + 14, yB - 4) - 10)}" width="42" height="13" fill="#fff" /><text x="116" y="${n1(Math.min(Y(ZT) + 14, yB - 4))}" font-size="10.5" font-weight="600" fill="#374151" text-anchor="middle">${$t("Tanque")}</text>`;
 
       // Tubería, líneas piezométricas y línea de energía
       h += `<line x1="${x0}" y1="${n1(Y(ZT))}" x2="${x1}" y2="${n1(Y(ZV))}" stroke="#374151" stroke-width="4" stroke-linecap="round" />`;
@@ -1038,65 +1044,80 @@
       h += `<polygon points="${x1 - 9},${n1(yv - 9)} ${x1 + 9},${n1(yv + 9)} ${x1 + 9},${n1(yv - 9)} ${x1 - 9},${n1(yv + 9)}" fill="#374151" />`;
       const end = e[e.length - 1].E;
       spread([
-        { y: Y(end), t: `LE en la válvula = ${f(end, 2)} m`, c: "#2f6b52" },
-        { y: Y(end - d.vh), t: `LP en la válvula = ${f(end - d.vh, 2)} m`, c: "#24577d" },
-        { y: yv, t: `Válvula, Z_{V} = ${f(ZV, 1)} m`, c: "#374151" }
+        { y: Y(end), t: $t("LE en la válvula = {0} m", f(end, 2)), c: "#2f6b52" },
+        { y: Y(end - d.vh), t: $t("LP en la válvula = {0} m", f(end - d.vh, 2)), c: "#24577d" },
+        { y: yv, t: $t("Válvula, Z_{V} = {0} m", f(ZV, 1)), c: "#374151" }
       ], 17, yT + 6, yB - 4).forEach((l) => {
         h += `<polyline points="${x1 + (l.c === "#374151" ? 10 : 2)},${n1(l.y)} ${x1 + 16},${n1(l.ty)} ${x1 + 22},${n1(l.ty)}" fill="none" stroke="#9ca3af" stroke-width="0.8" /><text x="${x1 + 25}" y="${n1(l.ty + 3.5)}" font-size="10.5" font-weight="600" fill="${l.c}">${rich(l.t)}</text>`;
       });
       $("profileSvg").innerHTML = h;
+      $("levelBg").setAttribute("width", $("levelText").getComputedTextLength() + 6);
     }
 
     /* ---------- Exportación ---------- */
     const selText = (id) => $(id).selectedOptions[0].textContent;
     function inputRows() {
       const { v, uk, fit } = S;
-      const val = (k, t) => (k === uk ? "incógnita" : t);
+      const val = (k, t) => (k === uk ? $t("incógnita") : t);
       return [
-        ["Variable a calcular", selText("unknownVar").replace("P_V", "P_{V}")],
-        ["Cota del fondo del tanque Z_{T} (m s.n.m.)", f(v.ztInput, 2)],
-        ["Nivel de agua en el tanque h_{T} (m)", f(v.htInput, 2)],
-        ["Cota de la válvula Z_{V} (m s.n.m.)", f(v.zvInput, 2)],
-        ["Altura de presión P_{V}/γ (m c.a.)", val("P", f(v.pvInput, 2))],
-        ["Longitud L (m)", val("L", f(v.lInput, 2))],
-        ["Diámetro interno D (mm)", val("D", f(v.dInput, 1))],
-        ["Caudal Q (L/s)", val("Q", f(v.qInput, 2))],
-        ["Material", selText("matSelect").split(" (")[0]],
-        ["Rugosidad absoluta ε (mm)", SIMHID.trim(v.epsInput)],
+        [$t("Variable a calcular"), selText("unknownVar").replace("P_V", "P_{V}")],
+        [$t("Cota del fondo del tanque Z_{T} (m s.n.m.)"), f(v.ztInput, 2)],
+        [$t("Nivel de agua en el tanque h_{T} (m)"), f(v.htInput, 2)],
+        [$t("Cota de la válvula Z_{V} (m s.n.m.)"), f(v.zvInput, 2)],
+        [$t("Altura de presión P_{V}/γ (m c.a.)"), val("P", f(v.pvInput, 2))],
+        [$t("Longitud L (m)"), val("L", f(v.lInput, 2))],
+        [$t("Diámetro interno D (mm)"), val("D", f(v.dInput, 1))],
+        [$t("Caudal Q (L/s)"), val("Q", f(v.qInput, 2))],
+        [$t("Material"), selText("matSelect").split(" (")[0]],
+        [$t("Rugosidad absoluta ε (mm)"), SIMHID.trim(v.epsInput)],
         ["Hazen–Williams C_{HW}", SIMHID.trim(v.chwInput)],
-        ["Rugosidad de Manning n (s/m^{1/3})", f(v.nInput, 4)],
-        ["Temperatura del agua", selText("tempSelect")],
-        ["Viscosidad cinemática ν (10^{−6} m²/s)", f(v.nuInput, 2)],
-        ["Peso específico γ (N/m³)", f(v.gammaInput, 0)],
+        [$t("Rugosidad de Manning n (s/m^{1/3})"), f(v.nInput, 4)],
+        [$t("Temperatura del agua"), selText("tempSelect")],
+        [$t("Viscosidad cinemática ν (10^{−6} m²/s)"), f(v.nuInput, 2)],
+        [$t("Peso específico γ (N/m³)"), f(v.gammaInput, 0)],
         ["K_{total}", f(fit.K, 2)]
       ];
     }
     function exportCSV() {
       return SIMHID.csv("simhid_perdidas_de_carga.csv", TOOL, [
-        { t: "Datos de entrada", rows: inputRows() },
-        { t: "Accesorios", rows: [["Accesorio", "Cantidad", "K unitario", "Distancia desde la entrada (m)"], ...FITTINGS.filter((x) => x.count > 0).map((x) => [x.name, x.count, x.k, x.rol === "entrada" ? "0" : x.rol === "valvula" ? "en la válvula" : (x.pos || "").trim() ? x.pos.replace(/;/g, " y ") : "no indicada"])] },
-        { t: "Resultados", rows: [["Parámetro", ...METHODS.map((m) => m.name)], ...S.rows] },
-        { t: "Reparto de la carga, Darcy–Weisbach (f de Colebrook–White), en m", rows: S.lossRows },
-        ...(S.warn.length || S.com.length ? [{ t: "Avisos", rows: S.warn.concat(S.com).map((w) => [w]) }] : [])
+        { t: $t("Datos de entrada"), rows: inputRows() },
+        { t: $t("Accesorios"), rows: [[$t("Accesorio"), $t("Cantidad"), $t("K unitario"), $t("Distancia desde la entrada (m)")], ...FITTINGS.filter((x) => x.count > 0).map((x) => [x.name, x.count, x.k, x.rol === "entrada" ? "0" : x.rol === "valvula" ? $t("en la válvula") : (x.pos || "").trim() ? x.pos.replace(/;/g, " y ") : $t("no indicada")])] },
+        { t: $t("Resultados"), rows: [[$t("Parámetro"), ...METHODS.map((m) => m.name)], ...S.rows] },
+        { t: $t("Reparto de la carga, Darcy–Weisbach (f de Colebrook–White), en m"), rows: S.lossRows },
+        ...(S.warn.length || S.com.length ? [{ t: $t("Avisos"), rows: S.warn.concat(S.com).map((w) => [w]) }] : [])
       ]);
     }
+    const legend = () => [{ color: "#3f8f6b", label: $t("LE Darcy–Weisbach (f de Colebrook–White)") }, ...METHODS.map((m) => ({ color: m.color, dash: m.dash ? m.dash.split(",").map(Number) : [], label: $t("LP") + " " + m.name })), { color: "#374151", w: 5, label: $t("Eje de la tubería (Z)") }, { color: "rgba(181,82,59,.35)", w: 9, label: $t("Presión manométrica negativa") }];
     async function exportPNG() {
       if (!S) return null;
       const fig = await SIMHID.svgImage($("profileSvg"));
       return SIMHID.png({
-        file: "simhid_perdidas_de_carga.png", tool: TOOL, title: "Pérdidas de carga: del tanque a la válvula de compuerta", figs: [fig],
-        legend: [{ color: "#3f8f6b", label: "LE Darcy–Weisbach (f de Colebrook–White)" }, ...METHODS.map((m) => ({ color: m.color, dash: m.dash ? m.dash.split(",").map(Number) : [], label: "LP " + m.name })), { color: "#374151", w: 5, label: "Eje de la tubería (Z)" }, { color: "rgba(181,82,59,.35)", w: 9, label: "Presión manométrica negativa" }],
+        file: "simhid_perdidas_de_carga.png", tool: TOOL, title: $t("Pérdidas de carga: del tanque a la válvula de compuerta"), figs: [fig],
+        legend: legend(),
         inputs: inputRows(), wideInputs: true,
-        tables: [{ title: "Resultados", head: ["Parámetro", ...METHODS.map((m) => m.head)], colors: ["#374151", ...METHODS.map((m) => m.color)], rows: S.rows, first: 0.45 }],
+        tables: [{ title: $t("Resultados"), head: [$t("Parámetro"), ...METHODS.map((m) => m.head)], colors: ["#374151", ...METHODS.map((m) => m.color)], rows: S.rows, first: 0.45 }],
         notes: S.warn.concat(S.com)
       });
     }
 
+    SIMHID.figButton($("profileSvg").closest(".card").querySelector(".card-title"), $t("Perfil hidráulico"), async () => SIMHID.figure({
+      file: "simhid_perdidas_perfil_600ppp.png", tool: TOOL, title: $t("Perfil hidráulico: del tanque a la válvula de compuerta"), fig: await SIMHID.svgImage($("profileSvg")), legend: legend()
+    }));
     fillLists();
     SIMHID.enhance(document, HELP);
     SIMHID.howto("perdidas");
-    SIMHID.footer(TOOL, "Flujo permanente en diámetro constante. El balance hasta la válvula incluye <i>V</i>²/2<i>g</i>.");
+    SIMHID.footer(TOOL, $t("Flujo permanente en diámetro constante. El balance hasta la válvula incluye <i>V</i>²/2<i>g</i>."));
     resetAll();
+    SIMHID_I18N.keep(() => ({ fit: FITTINGS.map(({ k, count, pos, custom }) => ({ k, count, pos, custom })), given, prevUnk }), (x, put) => {
+      FITTINGS = FITTINGS_0.map((a, i) => ({ ...a, ...x.fit[i] }));
+      renderFittings();
+      put();
+      onMaterial(true); onTemp(true);
+      put();
+      Object.assign(given, x.given);
+      prevUnk = x.prevUnk;
+      onUnknownChange();
+    });
   </script>
 </body>
 </html>

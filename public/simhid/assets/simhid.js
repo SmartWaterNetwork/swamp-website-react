@@ -1,6 +1,7 @@
 /*
- * SIMHID — funciones comunes de los cuatro simuladores.
+ * SIMHID — funciones comunes de los cinco simuladores.
  * Validación de entradas, ayudas, pestañas, formato numérico y exportación CSV/PNG.
+ * Los textos entre $t(...) se traducen con assets/i18n.js y el i18n.js de cada simulador.
  * No necesita internet ni bibliotecas externas.
  */
 (function () {
@@ -9,16 +10,19 @@
   // Datos de publicación. Se editan solo aquí y aparecen en el pie de todas las páginas.
   // autores, licencia y contacto se muestran únicamente cuando están completos.
   const META = {
-    version: "1.0.0",
-    fecha: "22 de diciembre de 2026",
+    version: "1.2.0",
+    fecha: $t("23 de diciembre de 2026"),
     anio: "2026",
-    grupo: "Grupo de investigación Smart Water Network, UTPL",
-    autores: "",
+    autores: "Benavides-Muñoz, H.M., Benavides-Ortega, L.M., Quiñones-Cuenca, L.S.",
+    autoresCorto: "Benavides-Muñoz et al.",
     licencia: "",
     contacto: ""
   };
 
   const $ = (id) => document.getElementById(id);
+
+  // Separador de los rangos: «0 a 200», «0 to 200»
+  const TO = window.SIMHID_I18N.lang === "en" ? " to " : " a ";
 
   // ---------- Formato ----------
   // Punto decimal, espacio fino para los miles y signo menos tipográfico. Nunca devuelve «-0».
@@ -80,19 +84,19 @@
     const name = el.dataset.name || id;
     const lo = parseFloat(el.min), hi = parseFloat(el.max);
     const v = el.value.trim() === "" ? NaN : Number(el.value);
-    const range = `${el.dataset.lo || trim(lo)} a ${el.dataset.hi || trim(hi)}`;
+    const range = `${el.dataset.lo || trim(lo)}${TO}${el.dataset.hi || trim(hi)}`;
     if (!isFinite(v)) {
-      const t = `Dato vacío o no numérico. Escriba un valor de ${range}.`;
+      const t = $t("Dato vacío o no numérico. Escriba un valor de {0}.", range);
       setMsg(el, "bad", t);
       return { v: NaN, err: `${name}: ${t}` };
     }
     if (v < lo || v > hi) {
-      const t = `Valor fuera del rango admitido (${range}). ${el.dataset.fix || "Corrija el dato."}`;
+      const t = $t("Valor fuera del rango admitido ({0}). {1}", range, el.dataset.fix || $t("Corrija el dato."));
       setMsg(el, "bad", t);
       return { v, err: `${name}: ${t}` };
     }
     const wl = parseFloat(el.dataset.wmin), wh = parseFloat(el.dataset.wmax);
-    if ((isFinite(wl) && v < wl) || (isFinite(wh) && v > wh)) setMsg(el, "warn", el.dataset.wmsg || "Valor posible, pero inusual. Verifíquelo.");
+    if ((isFinite(wl) && v < wl) || (isFinite(wh) && v > wh)) setMsg(el, "warn", el.dataset.wmsg || $t("Valor posible, pero inusual. Verifíquelo."));
     else setMsg(el, "", "");
     return { v, err: null };
   }
@@ -124,7 +128,7 @@
     box.classList.toggle("is-empty", blocked);
     no.hidden = !blocked;
     const h = blocked
-      ? `<strong>Sin resultados</strong><ul>${msgs.map((m) => `<li>${html(m)}</li>`).join("")}</ul>`
+      ? $t("<strong>Sin resultados</strong><ul>{0}</ul>", msgs.map((m) => `<li>${html(m)}</li>`).join(""))
       : "";
     if (no.innerHTML !== h) no.innerHTML = h;
     document.querySelectorAll("[data-export]").forEach((b) => { b.disabled = blocked; });
@@ -147,7 +151,7 @@
     root.querySelectorAll("input[type=number][data-name]").forEach((el) => {
       if (el.dataset.ready) return;
       el.dataset.ready = "1";
-      const unit = el.dataset.unit ? `, en ${el.dataset.unit}` : "";
+      const unit = el.dataset.unit ? $t(", en {0}", el.dataset.unit) : "";
       el.setAttribute("aria-label", el.dataset.name + unit);
       const host = el.closest(".input-row, .input-pair") || el;
       const msg = document.createElement("p");
@@ -159,7 +163,7 @@
         const r = document.createElement("small");
         r.className = "field-rng";
         r.id = el.id + "-rng";
-        r.textContent = `Rango: ${el.dataset.lo || trim(+el.min)} a ${el.dataset.hi || trim(+el.max)}`;
+        r.textContent = $t("Rango: {0} a {1}", el.dataset.lo || trim(+el.min), el.dataset.hi || trim(+el.max));
         host.after(r);
       }
       el.setAttribute("aria-describedby", (el.dataset.norange ? "" : el.id + "-rng ") + msg.id);
@@ -174,7 +178,7 @@
       b.type = "button";
       b.className = "info-btn";
       b.textContent = "i";
-      b.setAttribute("aria-label", `Información sobre ${plain(h.n)}`);
+      b.setAttribute("aria-label", $t("Información sobre {0}", plain(h.n)));
       b.setAttribute("aria-expanded", "false");
       b.setAttribute("aria-controls", id);
       const box = document.createElement("div");
@@ -182,9 +186,9 @@
       box.id = id;
       box.hidden = true;
       box.innerHTML = `<b>${html(h.n)}</b> ${html(h.d)}` +
-        (h.u ? `<br><b>Unidad:</b> ${html(h.u)}.` : "") +
-        (h.r ? ` <b>Rango:</b> ${html(h.r)}.` : "") +
-        (h.f ? `<br><b>Fuente:</b> ${html(h.f)}` : "");
+        (h.u ? $t("<br><b>Unidad:</b> {0}.", html(h.u)) : "") +
+        (h.r ? $t(" <b>Rango:</b> {0}.", html(h.r.replace(" a ", TO))) : "") +
+        (h.f ? $t("<br><b>Fuente:</b> {0}", html(h.f)) : "");
       b.addEventListener("click", (e) => {
         e.preventDefault();
         e.stopPropagation();
@@ -203,7 +207,7 @@
   // Une un deslizador con su casilla. La casilla que tiene el foco nunca se reescribe.
   function pair(rangeId, numId, cb, dec) {
     const r = $(rangeId), n = $(numId);
-    r.setAttribute("aria-label", (n.dataset.name || "") + " (deslizador)");
+    r.setAttribute("aria-label", (n.dataset.name || "") + $t(" (deslizador)"));
     r.addEventListener("input", () => {
       n.value = dec === undefined ? r.value : parseFloat(r.value).toFixed(dec);
       cb();
@@ -287,36 +291,172 @@
     return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())} ${p(d.getHours())}:${p(d.getMinutes())}`;
   };
 
-  // CSV para Excel en español: UTF-8 con BOM, punto y coma, coma decimal.
+  // CSV para Excel: UTF-8 con BOM. En español y portugués, punto y coma y coma decimal;
+  // en inglés, coma y punto decimal.
+  const EN = window.SIMHID_I18N.lang === "en", SEP = EN ? "," : ";";
   function cell(c) {
     let s = plain(c === null || c === undefined ? "" : c);
     const num = s.replace(/\u202f/g, "").replace(/\u2212/g, "-");
-    if (/^[+-]?\d+(\.\d+)?( %| \([^)]*\))?$/.test(num)) return num.replace("+", "").replace(".", ",");
+    if (/^[+-]?\d+(\.\d+)?( %| \([^)]*\))?$/.test(num)) return EN ? num.replace("+", "") : num.replace("+", "").replace(".", ",");
     s = s.replace(/\u2212/g, "-").replace(/\u202f/g, " ");
     if (/^[=+\-@]/.test(s)) s = " " + s;
-    return /[;"\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
+    return /[;,"\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
   }
   function csv(file, tool, sections) {
     if (blocked) return "";
-    const rows = [["SIMHID", tool], ["Versión", "v" + META.version], ["Fecha de exportación", stamp()]];
+    const rows = [["SIMHID", tool], [$t("Versión"), "v" + META.version], [$t("Fecha de exportación"), stamp()], [$t("Cómo citar"), cite(tool)]];
     sections.forEach((s) => { rows.push([], [s.t]); s.rows.forEach((r) => rows.push(r)); });
-    const text = "\ufeff" + rows.map((r) => r.map(cell).join(";")).join("\r\n") + "\r\n";
+    const text = "\ufeff" + rows.map((r) => r.map(cell).join(SEP)).join("\r\n") + "\r\n";
     save(new Blob([text], { type: "text/csv;charset=utf-8" }), file);
     return text;
   }
 
+  // Prepara un SVG de la página para exportarlo. El dibujo se convierte en imagen a alta
+  // resolución y los textos se escriben aparte, en la misma posición y con la misma fuente
+  // que en pantalla (dentro de una imagen, el navegador no carga la fuente Inter).
   function svgImage(el) {
+    const vb = el.viewBox.baseVal;
+    const texts = svgTexts(el);
+    const c = el.cloneNode(true);
+    c.querySelectorAll("text").forEach((t) => t.remove());
+    const k = 5000 / Math.max(vb.width, vb.height);
+    c.setAttribute("width", Math.round(vb.width * k));
+    c.setAttribute("height", Math.round(vb.height * k));
     return new Promise((ok, bad) => {
-      const c = el.cloneNode(true);
-      const vb = el.viewBox.baseVal;
-      c.setAttribute("width", vb.width * 2);
-      c.setAttribute("height", vb.height * 2);
       const url = URL.createObjectURL(new Blob([new XMLSerializer().serializeToString(c)], { type: "image/svg+xml;charset=utf-8" }));
       const img = new Image();
-      img.onload = () => { URL.revokeObjectURL(url); ok({ img, w: vb.width, h: vb.height }); };
+      img.onload = () => { URL.revokeObjectURL(url); ok({ img, w: vb.width, h: vb.height, texts }); };
       img.onerror = bad;
       img.src = url;
     });
+  }
+  function svgTexts(el) {
+    const out = [], vb = el.viewBox.baseVal, base = el.getScreenCTM().inverse();
+    el.querySelectorAll("text").forEach((t) => {
+      const cs = getComputedStyle(t);
+      if (cs.visibility === "hidden" || cs.display === "none" || !t.textContent.trim()) return;
+      const m = base.multiply(t.getScreenCTM());
+      const nodes = t.children.length ? Array.from(t.children) : [t];
+      nodes.forEach((n) => {
+        const s = n.textContent.replace(/\s+/g, " ");
+        if (!s.trim() || !n.getNumberOfChars()) return;
+        const p = n.getStartPositionOfChar(0), c = getComputedStyle(n);
+        out.push({ s: n === t ? s.trim() : s, x: p.x, y: p.y, m: [m.a, m.b, m.c, m.d, m.e - vb.x, m.f - vb.y], font: `${c.fontStyle} ${c.fontWeight} ${c.fontSize} ${c.fontFamily}`, fill: c.fill });
+      });
+    });
+    return out;
+  }
+  function drawFig(ctx, g, x, y, w) {
+    const k = w / g.w;
+    ctx.imageSmoothingQuality = "high";
+    ctx.drawImage(g.img, x, y, w, g.h * k);
+    if (!g.texts) return;
+    ctx.save();
+    ctx.beginPath(); ctx.rect(x, y, w, g.h * k); ctx.clip();
+    ctx.translate(x, y); ctx.scale(k, k);
+    ctx.textAlign = "left";
+    g.texts.forEach((t) => { ctx.save(); ctx.transform(...t.m); ctx.font = t.font; ctx.fillStyle = t.fill; ctx.fillText(t.s, t.x, t.y); ctx.restore(); });
+    ctx.restore();
+  }
+
+  // ---------- Imagen a 600 ppp ----------
+  // Escribe la resolución dentro del archivo PNG (bloque pHYs), para que Word, LaTeX o el
+  // programa de edición lo abran a su tamaño físico real.
+  const PPP = 600;
+  function crc32(b) {
+    let c = 0xffffffff;
+    for (let i = 0; i < b.length; i++) { c ^= b[i]; for (let k = 0; k < 8; k++) c = c & 1 ? (c >>> 1) ^ 0xedb88320 : c >>> 1; }
+    return (c ^ 0xffffffff) >>> 0;
+  }
+  async function withPpp(blob, ppp) {
+    const src = new Uint8Array(await blob.arrayBuffer()), chunk = new Uint8Array(21), dv = new DataView(chunk.buffer);
+    dv.setUint32(0, 9);
+    chunk.set([0x70, 0x48, 0x59, 0x73], 4);
+    dv.setUint32(8, Math.round(ppp / 0.0254)); dv.setUint32(12, Math.round(ppp / 0.0254));
+    chunk[16] = 1; // píxeles por metro
+    dv.setUint32(17, crc32(chunk.subarray(4, 17)));
+    return new Blob([src.subarray(0, 33), chunk, src.subarray(33)], { type: "image/png" }); // después de IHDR
+  }
+  // layout(ctx, paint) dibuja en unidades propias y devuelve la altura; W unidades ocupan «cm» centímetros.
+  async function render(layout, W, cm, file) {
+    const btns = Array.from(document.querySelectorAll("[data-export]"));
+    btns.forEach((b) => { b.disabled = true; });
+    try {
+      if (document.fonts && document.fonts.ready) await document.fonts.ready;
+      const cv = document.createElement("canvas");
+      const H = Math.ceil(layout(cv.getContext("2d"), false));
+      for (const ppp of [PPP, 300]) {
+        const S = (cm / 2.54) * ppp / W;
+        cv.width = Math.round(W * S);
+        cv.height = Math.round(H * S);
+        const ctx = cv.getContext("2d");
+        if (!ctx) continue;
+        ctx.scale(S, S);
+        layout(ctx, true);
+        const b = await new Promise((ok) => cv.toBlob(ok, "image/png"));
+        if (!b) continue; // sin memoria: algunos teléfonos no admiten una imagen tan grande
+        const out = await withPpp(b, ppp);
+        save(out, file);
+        if (ppp !== PPP) alert($t("Este dispositivo no tiene memoria para una imagen de {0} ppp. Se descargó a {1} ppp; use un computador para obtener {2} ppp.", PPP, ppp, PPP));
+        return out;
+      }
+      alert($t("No se pudo crear la imagen en este dispositivo. Inténtelo en un computador."));
+      return null;
+    } finally {
+      btns.forEach((b) => { b.disabled = blocked; });
+    }
+  }
+  const credit = (tool) => `SIMHID · ${tool} · v${META.version} · ${stamp()} · ${META.autoresCorto} (${META.anio}), UTPL`;
+  function drawLegend(ctx, paint, T, list, x0, y, w, size) {
+    let lx = x0;
+    (list || []).forEach((l) => {
+      ctx.font = `500 ${size}px Inter, Segoe UI, sans-serif`;
+      const wl = ctx.measureText(plain(l.label)).width + 44;
+      if (lx > x0 && lx + wl > x0 + w) { lx = x0; y += size + 7; }
+      if (paint) {
+        ctx.strokeStyle = ctx.fillStyle = l.color; ctx.lineWidth = l.w || 3; ctx.setLineDash(l.dash || []);
+        ctx.beginPath();
+        if (l.dot) { ctx.arc(lx + 11, y + 6, 5, 0, 7); ctx.fill(); } else { ctx.moveTo(lx, y + 6); ctx.lineTo(lx + 22, y + 6); ctx.stroke(); }
+        ctx.setLineDash([]);
+      }
+      T(l.label, lx + 28, y + 11, 500, size, "#374151");
+      lx += wl;
+    });
+    return y;
+  }
+
+  // Una sola figura, a 17 cm de ancho y 600 ppp, para informes y artículos.
+  function figure(o) {
+    if (blocked) return null;
+    const W = 900;
+    return render((ctx, paint) => {
+      const T = (s, x, y, w, z, c) => (paint ? drawRich(ctx, s, x, y, w, z, c) : 0);
+      if (paint) { ctx.fillStyle = "#fff"; ctx.fillRect(0, 0, W, 9000); }
+      T(o.title, 24, 32, 700, 18, "#111827");
+      let y = 46;
+      const w = o.width || W - 48;
+      if (paint) drawFig(ctx, o.fig, (W - w) / 2, y, w);
+      y += (w * o.fig.h) / o.fig.w + 12;
+      if ((o.legend || []).length) y = drawLegend(ctx, paint, T, o.legend, 24, y, W - 48, 13.5) + 32;
+      (o.notes || []).forEach((n) => {
+        ctx.font = "500 13px Inter, Segoe UI, sans-serif";
+        wrap(ctx, n, W - 48).forEach((l) => { T(l, 24, y + 8, 500, 13, "#374151"); y += 18; });
+      });
+      T(credit(o.tool), 24, y + 12, 500, 11.5, "#6b7280");
+      return y + 28;
+    }, W, 17, o.file);
+  }
+  // Botón que descarga una figura suelta. «host» es el encabezado de la tarjeta.
+  function figButton(host, name, fn) {
+    const b = document.createElement("button");
+    b.type = "button";
+    b.className = "btn-fig";
+    b.dataset.export = "";
+    b.textContent = $t("Figura PNG · 600 ppp");
+    b.setAttribute("aria-label", $t("Descargar la figura «{0}» en PNG a 600 ppp", name));
+    b.addEventListener("click", fn);
+    host.appendChild(b);
+    return b;
   }
 
   function wrap(ctx, text, max) {
@@ -331,16 +471,14 @@
     return out;
   }
 
-  // Lámina PNG común: figura(s) y leyenda a la izquierda, datos y resultados a la derecha.
+  // Lámina PNG común, a 25.4 cm de ancho y 600 ppp: figura(s) y leyenda a la izquierda, datos y resultados a la derecha.
   function png(o) {
     if (blocked) return null;
-    const S = 1.5, W = 1400, colL = 690, x2 = 750, wR = W - x2 - 30;
-    const cv = document.createElement("canvas");
-    let ctx = cv.getContext("2d");
-    const layout = (paint) => {
+    const W = 1400, colL = 690, x2 = 750, wR = W - x2 - 30;
+    return render((ctx, paint) => {
       const T = (s, x, y, w, z, c) => (paint ? drawRich(ctx, s, x, y, w, z, c) : 0);
       if (paint) {
-        ctx.fillStyle = "#fff"; ctx.fillRect(0, 0, W, 5000);
+        ctx.fillStyle = "#fff"; ctx.fillRect(0, 0, W, 9000);
         ctx.fillStyle = "#fbbd08"; ctx.fillRect(30, 22, 48, 4);
       }
       T(o.title, 30, 56, 700, 22, "#111827");
@@ -349,26 +487,15 @@
       o.figs.forEach((g) => {
         if (g.title) { T(g.title, 30, yl + 14, 600, 14, "#374151"); yl += 24; }
         const h = (colL * g.h) / g.w;
-        if (paint) ctx.drawImage(g.img, 30, yl, colL, h);
+        if (paint) drawFig(ctx, g, 30, yl, colL);
         yl += h + 14;
+        if (g.legend) yl = drawLegend(ctx, paint, T, g.legend, 30, yl, colL, 13) + 34;
       });
-      let lx = 30;
-      ctx.font = "500 13px Inter, Segoe UI, sans-serif";
-      (o.legend || []).forEach((l) => {
-        const w = ctx.measureText(l.label).width + 44;
-        if (lx + w > 30 + colL) { lx = 30; yl += 20; }
-        if (paint) {
-          ctx.strokeStyle = l.color; ctx.lineWidth = l.w || 3; ctx.setLineDash(l.dash || []);
-          ctx.beginPath(); ctx.moveTo(lx, yl + 6); ctx.lineTo(lx + 22, yl + 6); ctx.stroke(); ctx.setLineDash([]);
-        }
-        T(l.label, lx + 28, yl + 11, 500, 13, "#374151");
-        ctx.font = "500 13px Inter, Segoe UI, sans-serif";
-        lx += w;
-      });
+      yl = drawLegend(ctx, paint, T, o.legend, 30, yl, colL, 13);
       yl += 30;
 
       let y = 112;
-      T("Datos de entrada", x2, y, 700, 15, "#111827");
+      T($t("Datos de entrada"), x2, y, 700, 15, "#111827");
       y += 24;
       o.inputs.forEach((r, i) => {
         const wide = o.wideInputs;
@@ -403,29 +530,24 @@
         yb += 3;
       });
       yb += 14;
-      T(`SIMHID · ${o.tool} · v${META.version} · ${stamp()} · Grupo Smart Water Network, UTPL`, 30, yb, 500, 12.5, "#6b7280");
+      T(credit(o.tool), 30, yb, 500, 12.5, "#6b7280");
       return yb + 20;
-    };
-    const H = Math.ceil(layout(false));
-    cv.width = W * S;
-    cv.height = H * S;
-    ctx = cv.getContext("2d");
-    ctx.scale(S, S);
-    layout(true);
-    return new Promise((ok) => cv.toBlob((b) => { save(b, o.file); ok(b); }));
+    }, W, 25.4, o.file);
   }
 
   // ---------- Pie común ----------
+  // El nombre del departamento y el de la universidad van siempre en español, en todos los idiomas.
+  const DEPTO = "Departamento de Ingeniería Civil, Arquitectura y Geociencias. Universidad Técnica Particular de Loja - UTPL";
+  const cite = (tool) => `${META.autores} (${META.anio}). ${tool}. ${$t("Laboratorio virtual de fluidos, hidráulica y Eficiencia Energética. Simulaciones Hidráulicas - SIMHID. Grupo de Investigación Innovación y desarrollo para la sostenibilidad del ciclo urbano y rural del agua")} - ${DEPTO}. Loja-Ecuador.`;
   function footer(tool, note) {
     const el = document.querySelector(".sh-foot");
-    const cite = `${META.autores || "Smart Water Network"} (${META.anio}). ${tool ? "SIMHID: " + tool : "SIMHID: Simuladores de Hidráulica"} (versión ${META.version}) [Simulador en línea]. Universidad Técnica Particular de Loja.`;
-    el.innerHTML = `<span><strong>SIMHID</strong> · Simuladores de Hidráulica · ${META.grupo}</span>
-      <span>Versión ${META.version} · ${META.fecha}</span>
+    el.innerHTML = `<span><strong>SIMHID</strong> · ${$t("Simulaciones Hidráulicas")} · UTPL</span>
+      <span>${$t("Versión")} ${META.version} · ${META.fecha}</span>
       ${note ? `<span class="wide">${note}</span>` : ""}
-      ${META.autores ? `<span class="wide"><strong>Autores:</strong> ${esc(META.autores)}</span>` : ""}
-      <span class="wide"><strong>Cómo citar:</strong> ${esc(cite)}</span>
-      ${META.licencia ? `<span class="wide"><strong>Licencia:</strong> ${esc(META.licencia)}</span>` : ""}
-      ${META.contacto ? `<span class="wide"><strong>Contacto:</strong> ${esc(META.contacto)}</span>` : ""}`;
+      ${META.autores ? `<span class="wide"><strong>${$t("Autores")}:</strong> ${esc(META.autores)}</span>` : ""}
+      <span class="wide"><strong>${$t("Cómo citar")}:</strong> <span class="sh-cite">${esc(cite(tool))}</span></span>
+      ${META.licencia ? `<span class="wide"><strong>${$t("Licencia")}:</strong> ${esc(META.licencia)}</span>` : ""}
+      ${META.contacto ? `<span class="wide"><strong>${$t("Contacto")}:</strong> ${esc(META.contacto)}</span>` : ""}`;
   }
 
   // Bisección de una función creciente. Devuelve la raíz sin comprobar; el residuo lo verifica quien llama.
@@ -443,7 +565,7 @@
 
   // Propiedades del agua. «conv» son los valores convencionales de cálculo.
   const WATER = {
-    conv: { t: "Valores convencionales (ν = 1.00, γ = 9810)", nu: 1.0, g: 9810 },
+    conv: { t: $t("Valores convencionales (ν = 1.00, γ = 9810)"), nu: 1.0, g: 9810 },
     10: { t: "10 °C", nu: 1.31, g: 9804 },
     15: { t: "15 °C", nu: 1.14, g: 9798 },
     20: { t: "20 °C", nu: 1.0, g: 9789 },
@@ -451,15 +573,15 @@
   };
   // Taludes por terreno: [nombre, mínimo, máximo, propuesto]
   const SOILS_Z = {
-    roca: ["Roca sana", 0, 0.25, 0.25],
-    rocaest: ["Roca estratificada, ligeramente alterada", 0.25, 0.5, 0.5],
-    arcilla: ["Arcilla densa", 0.5, 1, 1],
-    limoarc: ["Limo arcilloso", 0.75, 1, 1],
-    limogr: ["Suelo limo-arenoso con grava gruesa", 1, 1.5, 1.5],
-    limoar: ["Limo arenoso", 1.5, 2, 2],
-    arena: ["Arena y tierra arenosa", 2, 2, 2],
-    arcsat: ["Arcilla saturada", 3, 3, 3]
+    roca: [$t("Roca sana"), 0, 0.25, 0.25],
+    rocaest: [$t("Roca estratificada, ligeramente alterada"), 0.25, 0.5, 0.5],
+    arcilla: [$t("Arcilla densa"), 0.5, 1, 1],
+    limoarc: [$t("Limo arcilloso"), 0.75, 1, 1],
+    limogr: [$t("Suelo limo-arenoso con grava gruesa"), 1, 1.5, 1.5],
+    limoar: [$t("Limo arenoso"), 1.5, 2, 2],
+    arena: [$t("Arena y tierra arenosa"), 2, 2, 2],
+    arcsat: [$t("Arcilla saturada"), 3, 3, 3]
   };
 
-  window.SIMHID = { META, $, f, html, svg, plain, trim, drawRich, check, read, setMsg, clearMsg, block, notices, enhance, pair, setNum, lock, resetFields, tabs, howto, csv, png, svgImage, footer, bisect, niceStep, WATER, SOILS_Z, isBlocked: () => blocked };
+  window.SIMHID = { META, cite, $, f, html, svg, plain, trim, drawRich, check, read, setMsg, clearMsg, block, notices, enhance, pair, setNum, lock, resetFields, tabs, howto, csv, png, figure, figButton, svgImage, footer, bisect, niceStep, WATER, SOILS_Z, isBlocked: () => blocked, TO };
 })();

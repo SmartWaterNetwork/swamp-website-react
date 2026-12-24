@@ -136,6 +136,12 @@ export const SIMHID_GROUPS: SimhidGroup[] = [
         name: "Filtración y sección óptima",
         description: "Índice relativo de filtración y pérdida estimada en canales sin revestir, para tres criterios de sección.",
         url: "/simhid/filtracion-seccion-optima/index.html"
+      },
+      {
+        id: "salto-hidraulico",
+        name: "Salto hidráulico",
+        description: "Tirantes conjugados, pérdida de energía y longitud del salto en canales rectangulares y trapezoidales y en tuberías circulares.",
+        url: "/simhid/salto-hidraulico/index.html"
       }
     ]
   },

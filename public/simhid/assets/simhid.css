@@ -513,3 +513,31 @@ table.info-table th, table.info-table td { text-align: left; vertical-align: top
 .card-title, .card-header { flex-wrap: wrap; }
 .sh-foot .wide { flex-basis: 100%; }
 @media (max-width: 480px) { .badge { white-space: normal; } .sh-brand img { max-width: 60vw; height: auto; max-height: 42px; } }
+
+/* ---------- Botón para descargar una figura suelta ---------- */
+.btn-fig {
+  margin-left: auto; padding: 5px 10px; border: 1px solid var(--sw-line-strong); border-radius: 8px;
+  background: #fff; color: var(--sw-text); font: 600 12px/1.3 var(--font); cursor: pointer; white-space: nowrap;
+}
+.btn-fig:hover { border-color: var(--sw-ink); color: var(--sw-ink); }
+.btn-fig:focus-visible { outline: 2px solid var(--sw-yellow-hover); outline-offset: 2px; }
+.btn-fig:disabled { opacity: 0.45; cursor: not-allowed; }
+@media print { .btn-fig { display: none; } }
+
+html:lang(en) .howto > summary::after { content: "Show"; }
+html:lang(en) .howto[open] > summary::after { content: "Hide"; }
+/* ---------- Selector de idioma ---------- */
+.sh-back { margin-left: auto; }
+.sh-lang { display: inline-flex; align-items: center; gap: 6px; color: var(--sw-muted); }
+.sh-lang select {
+  width: auto; min-width: 0; padding: 6px 8px; border: 1px solid var(--sw-line-strong); border-radius: 8px;
+  background: #fff; color: var(--sw-ink); font: 600 13px/1.3 var(--font); cursor: pointer;
+}
+.sh-lang select:focus-visible { outline: 2px solid var(--sw-yellow-hover); outline-offset: 2px; }
+.sh-cite { overflow-wrap: anywhere; }
+@media (max-width: 560px) {
+  .sh-topbar-in { gap: 10px; }
+  .sh-lang svg { display: none; }
+  .sh-back { font-size: 11px; letter-spacing: 0.02em; }
+}
+@media (max-width: 480px) { .sh-brand img { max-width: 34vw; } }

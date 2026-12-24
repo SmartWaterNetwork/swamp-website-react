@@ -8,7 +8,7 @@ const SimhidLogo: React.FC = () => (
   <svg
     viewBox="0 0 240 240"
     role="img"
-    aria-label="SIMHID, simuladores de hidráulica"
+    aria-label="SIMHID, simulaciones hidráulicas"
     className="w-full h-auto max-h-48 relative z-10 transform group-hover:scale-105 transition-transform"
   >
     <rect width="240" height="240" fill="#eeeeee" />
@@ -20,7 +20,7 @@ const SimhidLogo: React.FC = () => (
       SIMHID
     </text>
     <text x="120" y="182" textAnchor="middle" fontFamily="Inter, sans-serif" fontSize="14" letterSpacing="0.5" fill="#9ca3af">
-      simuladores de hidráulica
+      simulaciones hidráulicas
     </text>
   </svg>
 );
@@ -84,7 +84,7 @@ const Software: React.FC = () => {
           </div>
         ))}
 
-        {/* SIMHID — Simuladores de Hidráulica: tarjeta ancha con la lista de simuladores */}
+        {/* SIMHID — Simulaciones Hidráulicas: tarjeta ancha con la lista de simuladores */}
         <section
           id="simhid"
           aria-labelledby="simhid-title"
@@ -101,8 +101,9 @@ const Software: React.FC = () => {
               <h3 id="simhid-title" className="text-2xl font-bold text-gray-900 dark:text-white mb-3 group-hover:text-swam-primary transition-colors">SIMHID</h3>
               <div className="h-1 w-12 bg-swam-primary mb-6 rounded-full"></div>
               <p className="text-gray-600 dark:text-gray-300 text-sm leading-relaxed max-w-3xl">
-                Simuladores de hidráulica para el estudio de canales abiertos y tuberías. Cada uno muestra el esquema,
-                los resultados y las ecuaciones empleadas, y se usa en el navegador, sin instalación.
+                Simulaciones hidráulicas para el estudio de canales abiertos y tuberías. Cada simulador muestra el esquema,
+                los resultados y las ecuaciones empleadas, se usa en el navegador sin instalación y está disponible en
+                español, inglés y portugués.
               </p>
 
               <div className="mt-8 grid grid-cols-1 md:grid-cols-2 gap-x-10 gap-y-8">

@@ -6,7 +6,8 @@
   <title>Filtración y sección óptima · SIMHID · Smart Water Network UTPL</title>
   <meta name="description" content="Simulador de filtración en canales: máxima eficiencia, mínima filtración y sección intermedia, con índice relativo y estimación de Etcheverry." />
   <link rel="icon" type="image/svg+xml" href="../assets/favicon.svg" />
-  <link rel="stylesheet" href="../assets/simhid.css?v=1.0.0" />
+  <link rel="stylesheet" href="../assets/simhid.css?v=1.2.0" />
+  <script src="../assets/i18n.js?v=1.2.0"></script>
   <style>
     .hidden { display: none !important; }
 
@@ -102,6 +103,9 @@
         <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 12H5M12 19l-7-7 7-7"/></svg>
         Volver a SIMHID
       </a>
+      <label class="sh-lang" title="Idioma"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c3 3 3 15 0 18M12 3c-3 3-3 15 0 18"/></svg>
+        <select id="langSel" aria-label="Idioma"><option value="es" lang="es" selected>Español</option><option value="en" lang="en">English</option><option value="pt" lang="pt">Português</option></select>
+      </label>
     </div>
   </nav>
 
@@ -331,7 +335,7 @@
 
           <div class="visual-row">
             <div class="svg-box">
-              <svg id="compSvg" viewBox="0 0 540 420" width="100%" style="max-width: 540px; height: auto;" font-family="Inter, Segoe UI, Arial, sans-serif" role="img" aria-label="Superposición de las secciones de mínima filtración, máxima eficiencia e intermedia, a la misma escala"></svg>
+              <svg id="compSvg" viewBox="0 0 540 434" width="100%" style="max-width: 540px; height: auto;" font-family="Inter, Segoe UI, Arial, sans-serif" role="img" aria-label="Superposición de las secciones de mínima filtración, máxima eficiencia e intermedia, a la misma escala"></svg>
               <div class="legend-bar">
                 <span class="legend-item"><span class="swatch line" style="background: repeating-linear-gradient(90deg,#b5523b 0 6px,transparent 6px 9px);"></span><span>Mínima filtración (MF)</span></span>
                 <span class="legend-item"><span class="swatch line" style="background: #2f6f9f;"></span><span>Máxima eficiencia (MEH)</span></span>
@@ -418,46 +422,47 @@
     <footer class="sh-foot"></footer>
   </main>
 
-  <script src="../assets/simhid.js?v=1.0.0"></script>
+  <script src="i18n.js?v=1.2.0"></script>
+  <script src="../assets/simhid.js?v=1.2.0"></script>
   <script>
     (function () {
       "use strict";
       const { $, f, html, bisect, niceStep, SOILS_Z } = SIMHID;
-      const TOOL = "Filtración y sección óptima";
+      const TOOL = $t("Filtración y sección óptima");
       const G = 9.81, Y_MAX = 25, SQ3 = Math.sqrt(3);
 
       // Materiales del canal: [nombre, n mínimo, n propuesto, n máximo, revestido]
       const MATS = {
-        tierraNueva: ["Tierra limpia, recién terminada", 0.016, 0.018, 0.02],
-        tierraUso: ["Tierra limpia, con uso", 0.018, 0.022, 0.025],
-        grava: ["Grava, sección uniforme y limpia", 0.022, 0.025, 0.03],
-        pasto: ["Tierra con pasto corto y poca maleza", 0.022, 0.027, 0.033],
-        rocaLisa: ["Roca, corte liso y uniforme", 0.025, 0.035, 0.04],
-        rocaIrr: ["Roca, corte irregular", 0.035, 0.04, 0.05],
-        hormigon: ["Hormigón alisado con llana", 0.011, 0.013, 0.015, true]
+        tierraNueva: [$t("Tierra limpia, recién terminada"), 0.016, 0.018, 0.02],
+        tierraUso: [$t("Tierra limpia, con uso"), 0.018, 0.022, 0.025],
+        grava: [$t("Grava, sección uniforme y limpia"), 0.022, 0.025, 0.03],
+        pasto: [$t("Tierra con pasto corto y poca maleza"), 0.022, 0.027, 0.033],
+        rocaLisa: [$t("Roca, corte liso y uniforme"), 0.025, 0.035, 0.04],
+        rocaIrr: [$t("Roca, corte irregular"), 0.035, 0.04, 0.05],
+        hormigon: [$t("Hormigón alisado con llana"), 0.011, 0.013, 0.015, true]
       };
       // Suelos para Etcheverry: [nombre, Ce mínimo, Ce propuesto, Ce máximo]
       const SOILS = {
-        arcilloso: ["Arcilloso", 0.25, 0.375, 0.5],
-        francoArc: ["Franco arcilloso", 0.5, 0.625, 0.75],
-        limoso: ["Limoso y franco", 0.75, 0.875, 1],
-        francoAre: ["Franco arenoso", 1, 1.25, 1.5],
-        arenaFina: ["Arena fina", 1.5, 1.625, 1.75],
-        arenaGruesa: ["Arena gruesa", 2, 2.25, 2.5],
-        grava: ["Grava", 2.5, 4.25, 6]
+        arcilloso: [$t("Arcilloso"), 0.25, 0.375, 0.5],
+        francoArc: [$t("Franco arcilloso"), 0.5, 0.625, 0.75],
+        limoso: [$t("Limoso y franco"), 0.75, 0.875, 1],
+        francoAre: [$t("Franco arenoso"), 1, 1.25, 1.5],
+        arenaFina: [$t("Arena fina"), 1.5, 1.625, 1.75],
+        arenaGruesa: [$t("Arena gruesa"), 2, 2.25, 2.5],
+        grava: [$t("Grava"), 2.5, 4.25, 6]
       };
       const HELP = {
-        mode: { n: "Modo de cálculo.", d: "«Caudal» busca con Manning el tirante que conduce Q en cada sección. «Área fija» conserva A. «Tirante de referencia» conserva y, y las secciones llevan caudales distintos." },
-        Q: { n: "Caudal de diseño (Q).", d: "Las tres secciones se dimensionan para conducirlo.", u: "m³/s", r: "0.001 a 500" },
-        A: { n: "Área hidráulica (A).", d: "Área ocupada por el agua, igual en las tres secciones.", u: "m²", r: "0.01 a 200" },
-        Y: { n: "Tirante de referencia (y_{ref}).", d: "Altura del agua, igual en las tres secciones.", u: "m", r: "0.02 a 20" },
-        S0: { n: "Pendiente de fondo (S_{0}).", d: "Desnivel del fondo por cada metro de canal. 0.0005 equivale a 0.5 m por km.", u: "m/m", r: "0.0001 a 0.1" },
-        n: { n: "Rugosidad de Manning (n).", d: "El material limita n a un intervalo; el deslizador recorre ese intervalo. Elija «Otro valor» para escribirla.", u: "s/m^{1/3}", r: "0.008 a 0.060", f: "Valores orientativos de tablas docentes." },
-        z: { n: "Talud (z : 1, H:V).", d: "Avance horizontal por cada unidad vertical. El terreno limita el intervalo.", r: "0 a 4", f: "Valores orientativos de tablas docentes." },
-        Ce: { n: "Coeficiente del suelo (C_{e}).", d: "Depende de la permeabilidad del suelo. Recorra el intervalo con el deslizador para ver la incertidumbre.", r: "0.25 a 6.00", f: "Compendio docente de fórmulas de pérdida en canales. Valores orientativos." },
-        L: { n: "Longitud del tramo.", d: "Se usa para la pérdida total y su porcentaje de Q. La sección se supone constante en el tramo.", u: "km", r: "0.1 a 50" },
-        rule: { n: "Forma de la sección MF.", d: "La relación clásica minimiza la filtración a área constante. Las otras opciones son avanzadas y sirven para explorar; no garantizan un mínimo." },
-        w: { n: "Peso de MF (w).", d: "Con 0 % la sección intermedia coincide con la de máxima eficiencia y con 100 %, con la de mínima filtración.", r: "0 a 100 %" }
+        mode: { n: $t("Modo de cálculo."), d: $t("«Caudal» busca con Manning el tirante que conduce Q en cada sección. «Área fija» conserva A. «Tirante de referencia» conserva y, y las secciones llevan caudales distintos.") },
+        Q: { n: $t("Caudal de diseño (Q)."), d: $t("Las tres secciones se dimensionan para conducirlo."), u: "m³/s", r: "0.001 a 500" },
+        A: { n: $t("Área hidráulica (A)."), d: $t("Área ocupada por el agua, igual en las tres secciones."), u: "m²", r: "0.01 a 200" },
+        Y: { n: $t("Tirante de referencia (y_{ref})."), d: $t("Altura del agua, igual en las tres secciones."), u: "m", r: "0.02 a 20" },
+        S0: { n: $t("Pendiente de fondo (S_{0})."), d: $t("Desnivel del fondo por cada metro de canal. 0.0005 equivale a 0.5 m por km."), u: "m/m", r: "0.0001 a 0.1" },
+        n: { n: $t("Rugosidad de Manning (n)."), d: $t("El material limita n a un intervalo; el deslizador recorre ese intervalo. Elija «Otro valor» para escribirla."), u: "s/m^{1/3}", r: "0.008 a 0.060", f: $t("Valores orientativos de tablas docentes.") },
+        z: { n: $t("Talud (z : 1, H:V)."), d: $t("Avance horizontal por cada unidad vertical. El terreno limita el intervalo."), r: "0 a 4", f: $t("Valores orientativos de tablas docentes.") },
+        Ce: { n: $t("Coeficiente del suelo (C_{e})."), d: $t("Depende de la permeabilidad del suelo. Recorra el intervalo con el deslizador para ver la incertidumbre."), r: "0.25 a 6.00", f: $t("Compendio docente de fórmulas de pérdida en canales. Valores orientativos.") },
+        L: { n: $t("Longitud del tramo."), d: $t("Se usa para la pérdida total y su porcentaje de Q. La sección se supone constante en el tramo."), u: "km", r: "0.1 a 50" },
+        rule: { n: $t("Forma de la sección MF."), d: $t("La relación clásica minimiza la filtración a área constante. Las otras opciones son avanzadas y sirven para explorar; no garantizan un mínimo.") },
+        w: { n: $t("Peso de MF (w)."), d: $t("Con 0 % la sección intermedia coincide con la de máxima eficiencia y con 100 %, con la de mínima filtración."), r: "0 a 100 %" }
       };
 
       let sec = "trapezoidal", S = null;
@@ -522,7 +527,7 @@
       // ENTRADAS
       // =========================================================================
       const rule = () => $("mfRuleType").value;
-      const etchReason = () => sec === "circular" ? "No se aplica a la sección circular." : MATS[$("matSel").value] && MATS[$("matSel").value][4] ? "Canal revestido: esta fórmula no se aplica." : "";
+      const etchReason = () => sec === "circular" ? $t("No se aplica a la sección circular.") : MATS[$("matSel").value] && MATS[$("matSel").value][4] ? $t("Canal revestido: esta fórmula no se aplica.") : "";
 
       function readInputs() {
         const mode = $("designMode").value, off = etchReason();
@@ -538,7 +543,7 @@
 
       function calculateAll() {
         const { errors, d } = readInputs();
-        if (sec === "trapezoidal" && isFinite(d.z)) $("zAngleSub").textContent = `Ángulo con la horizontal α ≈ ${f((Math.atan2(1, d.z) * 180) / Math.PI, 1)}°`;
+        if (sec === "trapezoidal" && isFinite(d.z)) $("zAngleSub").textContent = $t("Ángulo con la horizontal α ≈ {0}°", f((Math.atan2(1, d.z) * 180) / Math.PI, 1));
         if (errors.length) { SIMHID.block(errors); return; }
 
         const sh = SHAPE[sec], kMeh = sh.meh(d.z);
@@ -552,10 +557,10 @@
         const opt = solve(geom(kOpt, d.z), d);
 
         const bad = [];
-        [["mínima filtración", mf, fixedB ? `con b = ${f(d.b, 2)} m` : `con ${sh.sym} = ${f(kMf, 2)}`], ["máxima eficiencia", meh, `con ${sh.sym} = ${f(kMeh, 2)}`], ["intermedia", opt, `con ${sh.sym} = ${f(kOpt, 2)}`]].forEach(([t, h, c]) => {
+        [[$t("mínima filtración"), mf, fixedB ? $t("con b = {0} m", f(d.b, 2)) : $t("con {0} = {1}", sh.sym, f(kMf, 2))], [$t("máxima eficiencia"), meh, $t("con {0} = {1}", sh.sym, f(kMeh, 2))], ["intermedia", opt, $t("con {0} = {1}", sh.sym, f(kOpt, 2))]].forEach(([t, h, c]) => {
           if (h.max === undefined || bad.length) return;
-          const u = d.mode === "Q" ? ["el caudal", "m³/s"] : ["el área", "m²"];
-          bad.push(`Sin solución con estos datos (sección de ${t}): ${c} ${u[0]} ${d.mode === "Q" ? "máximo" : "máxima"} en el rango analizado (tirante hasta ${Y_MAX} m) es ${f(h.max, 2)} ${u[1]}. ${fixedB ? (d.mode === "Q" ? "Aumente el ancho o la pendiente." : "Aumente el ancho.") : "Reduzca el valor pedido o aumente la pendiente."}`);
+          const u = d.mode === "Q" ? [$t("el caudal"), "m³/s"] : [$t("el área"), "m²"];
+          bad.push($t("Sin solución con estos datos (sección de {0}): {1} {2} {3} en el rango analizado (tirante hasta {4} m) es {5} {6}. {7}", t, c, u[0], d.mode === "Q" ? $t("máximo") : $t("máxima"), Y_MAX, f(h.max, 2), u[1], fixedB ? (d.mode === "Q" ? $t("Aumente el ancho o la pendiente.") : $t("Aumente el ancho.")) : $t("Reduzca el valor pedido o aumente la pendiente.")));
         });
         if (bad.length) { SIMHID.block(bad); return; }
 
@@ -575,13 +580,13 @@
       // =========================================================================
       // PRESENTACIÓN
       // =========================================================================
-      const NAMES = { rectangular: "Rectangular", trapezoidal: "Trapezoidal", triangular: "Triangular", circular: "Circular" };
+      const NAMES = { rectangular: $t("Rectangular"), trapezoidal: "Trapezoidal", triangular: "Triangular", circular: "Circular" };
       const pc = (w) => `${f(w * 100, 0)} % MF + ${f((1 - w) * 100, 0)} % MEH`;
 
       function render() {
         const { d, mf, meh, opt } = S;
-        $("optTag").textContent = `Ponderada · ${pc(d.w)}`;
-        $("cmpHint").textContent = { Q: `Las tres conducen Q = ${f(d.Q, d.Q < 0.1 ? 3 : 2)} m³/s`, A: `Las tres tienen A = ${f(d.A, 2)} m²`, Y: `Las tres tienen y = ${f(d.Y, 2)} m` }[d.mode];
+        $("optTag").textContent = $t("Ponderada · {0}", pc(d.w));
+        $("cmpHint").textContent = { Q: $t("Las tres conducen Q = {0} m³/s", f(d.Q, d.Q < 0.1 ? 3 : 2)), A: $t("Las tres tienen A = {0} m²", f(d.A, 2)), Y: $t("Las tres tienen y = {0} m", f(d.Y, 2)) }[d.mode];
         card("mfMetrics", mf); card("mehMetrics", meh); card("optMetrics", opt);
         S.rows = tableRows();
         $("compTableBody").innerHTML = S.rows.map((r) => `<tr${/^(Índice|Pérdida p)/.test(r[0]) ? ' class="key"' : ""}><td>${html(r[0])}</td><td>${r[1]}</td><td>${r[2]}</td><td>${r[3]}</td></tr>`).join("");
@@ -596,31 +601,31 @@
       function card(id, h) {
         const row = (l, v, k) => `<div class="metric-row${k ? " key" : ""}"><span class="lbl">${l}</span><strong class="val">${v}</strong></div>`;
         const g = sec === "circular"
-          ? row("Diámetro interno <i>D</i>", `${f(h.D, 3)} m`) + row("Tirante <i>y</i>", `${f(h.y, 3)} m`) + row("Llenado <i>y</i>/<i>D</i>", f(h.y / h.D, 3)) + row("Ángulo central <i>θ</i>", `${f(h.thetaDeg, 1)}°`)
+          ? row($t("Diámetro interno <i>D</i>"), `${f(h.D, 3)} m`) + row($t("Tirante <i>y</i>"), `${f(h.y, 3)} m`) + row($t("Llenado <i>y</i>/<i>D</i>"), f(h.y / h.D, 3)) + row($t("Ángulo central <i>θ</i>"), `${f(h.thetaDeg, 1)}°`)
           : sec === "triangular"
-            ? row("Tirante <i>y</i>", `${f(h.y, 3)} m`) + row("Talud <i>z</i>", f(h.z, 3)) + row("Espejo de agua <i>T</i>", `${f(h.T, 3)} m`)
-            : row("Ancho de solera <i>b</i>", `${f(h.b, 3)} m`) + row("Tirante <i>y</i>", `${f(h.y, 3)} m`) + row("Relación <i>b</i>/<i>y</i>", f(h.b / h.y, 3));
+            ? row($t("Tirante <i>y</i>"), `${f(h.y, 3)} m`) + row($t("Talud <i>z</i>"), f(h.z, 3)) + row($t("Espejo de agua <i>T</i>"), `${f(h.T, 3)} m`)
+            : row($t("Ancho de solera <i>b</i>"), `${f(h.b, 3)} m`) + row($t("Tirante <i>y</i>"), `${f(h.y, 3)} m`) + row($t("Relación <i>b</i>/<i>y</i>"), f(h.b / h.y, 3));
         $(id).innerHTML = g
-          + row("Área hidráulica <i>A</i>", `${f(h.A, 3)} m²`) + row("Perímetro mojado <i>P</i>", `${f(h.P, 3)} m`)
-          + row("Radio hidráulico <i>R</i>", `${f(h.R, 3)} m`) + row("Velocidad media <i>V</i>", `${f(h.V, 3)} m/s`) + row("Caudal <i>Q</i>", `${f(h.Q, 3)} m³/s`)
-          + row("Índice de filtración", `${f(h.idx, 1)} %`, true)
-          + row(S.d.off ? "Pérdida estimada" : "Pérdida <i>p</i> (L/s por km)", S.d.off ? "No se aplica" : f(h.p, 2));
+          + row($t("Área hidráulica <i>A</i>"), `${f(h.A, 3)} m²`) + row($t("Perímetro mojado <i>P</i>"), `${f(h.P, 3)} m`)
+          + row($t("Radio hidráulico <i>R</i>"), `${f(h.R, 3)} m`) + row($t("Velocidad media <i>V</i>"), `${f(h.V, 3)} m/s`) + row($t("Caudal <i>Q</i>"), `${f(h.Q, 3)} m³/s`)
+          + row($t("Índice de filtración"), `${f(h.idx, 1)} %`, true)
+          + row(S.d.off ? $t("Pérdida estimada") : $t("Pérdida <i>p</i> (L/s por km)"), S.d.off ? $t("No se aplica") : f(h.p, 2));
       }
 
       function tableRows() {
         const c = [S.mf, S.meh, S.opt], R = [];
         const add = (l, k, dec) => R.push([l, ...c.map((h) => f(typeof k === "function" ? k(h) : h[k], dec))]);
-        if (sec === "circular") { add("Diámetro interno D (m)", "D", 3); add("Tirante y (m)", "y", 3); add("Llenado y/D (adim.)", (h) => h.y / h.D, 3); add("Ángulo central θ (°)", "thetaDeg", 1); }
+        if (sec === "circular") { add($t("Diámetro interno D (m)"), "D", 3); add($t("Tirante y (m)"), "y", 3); add($t("Llenado y/D (adim.)"), (h) => h.y / h.D, 3); add($t("Ángulo central θ (°)"), "thetaDeg", 1); }
         else {
-          if (sec !== "triangular") add("Ancho de solera b (m)", "b", 3);
-          add("Tirante y (m)", "y", 3);
-          if (sec !== "triangular") add("Relación b/y (adim.)", (h) => h.b / h.y, 3);
-          if (sec !== "rectangular") add("Talud z (H:V)", "z", 3);
+          if (sec !== "triangular") add($t("Ancho de solera b (m)"), "b", 3);
+          add($t("Tirante y (m)"), "y", 3);
+          if (sec !== "triangular") add($t("Relación b/y (adim.)"), (h) => h.b / h.y, 3);
+          if (sec !== "rectangular") add($t("Talud z (H:V)"), "z", 3);
         }
-        add("Área hidráulica A (m²)", "A", 4); add("Perímetro mojado P (m)", "P", 4); add("Radio hidráulico R (m)", "R", 4);
-        add("Espejo de agua T (m)", "T", 3); add("Velocidad media V (m/s)", "V", 3); add("Caudal Q (m³/s)", "Q", 4); add("Número de Froude, Fr (adim.)", "Fr", 2);
-        add("Índice de filtración (%)", "idx", 1);
-        if (!S.d.off) { add("Pérdida p (L/s por km)", "p", 2); add(`Pérdida en ${f(S.d.L, 1)} km (L/s)`, "loss", 2); add("Pérdida (% de Q)", "pct", 2); }
+        add($t("Área hidráulica A (m²)"), "A", 4); add($t("Perímetro mojado P (m)"), "P", 4); add($t("Radio hidráulico R (m)"), "R", 4);
+        add($t("Espejo de agua T (m)"), "T", 3); add($t("Velocidad media V (m/s)"), "V", 3); add($t("Caudal Q (m³/s)"), "Q", 4); add($t("Número de Froude, Fr (adim.)"), "Fr", 2);
+        add($t("Índice de filtración (%)"), "idx", 1);
+        if (!S.d.off) { add($t("Pérdida p (L/s por km)"), "p", 2); add($t("Pérdida en {0} km (L/s)", f(S.d.L, 1)), "loss", 2); add($t("Pérdida (% de Q)"), "pct", 2); }
         return R;
       }
 
@@ -642,32 +647,32 @@
 
       function note() {
         const { d, kMeh, kMf, kOpt, mf, opt } = S, s = SHAPE[sec].sym;
-        const src = S.rule === "clasica" ? (sec === "triangular" || sec === "circular" ? " (deducción propia con la hipótesis clásica)" : " (relación clásica)") : " (valor elegido por usted, no es un mínimo demostrado)";
-        const out = [`${NAMES[sec]}: máxima eficiencia con ${s} = ${f(kMeh, 3)}; mínima filtración con ${s} = ${f(kMf, 3)}${src}; intermedia con ${s} = ${f(kOpt, 3)}, que pondera ${pc(d.w)} y vuelve a resolver ${{ Q: "Manning para el mismo caudal", A: "el tirante para la misma área", Y: "las dimensiones para el mismo tirante" }[d.mode]}.`];
-        if (S.rule === "clasica" && d.mode === "Q" && opt.idx < mf.idx - 0.05) out.push("La intermedia filtra algo menos que la de mínima filtración porque el criterio clásico supone área constante. A caudal constante el mínimo se desplaza a formas menos anchas.");
-        if (sec === "rectangular" && !d.off) out.push("Una pared vertical en tierra no suele ser estable: esta sección se usa en roca o con revestimiento.");
+        const src = S.rule === "clasica" ? (sec === "triangular" || sec === "circular" ? $t(" (deducción propia con la hipótesis clásica)") : $t(" (relación clásica)")) : $t(" (valor elegido por usted, no es un mínimo demostrado)");
+        const out = [$t("{0}: máxima eficiencia con {1} = {2}; mínima filtración con {3} = {4}{5}; intermedia con {6} = {7}, que pondera {8} y vuelve a resolver {9}.", NAMES[sec], s, f(kMeh, 3), s, f(kMf, 3), src, s, f(kOpt, 3), pc(d.w), { Q: $t("Manning para el mismo caudal"), A: $t("el tirante para la misma área"), Y: $t("las dimensiones para el mismo tirante") }[d.mode])];
+        if (S.rule === "clasica" && d.mode === "Q" && opt.idx < mf.idx - 0.05) out.push($t("La intermedia filtra algo menos que la de mínima filtración porque el criterio clásico supone área constante. A caudal constante el mínimo se desplaza a formas menos anchas."));
+        if (sec === "rectangular" && !d.off) out.push($t("Una pared vertical en tierra no suele ser estable: esta sección se usa en roca o con revestimiento."));
         return out;
       }
 
       function warnings() {
         const { d, mf, meh, opt } = S, w = [];
-        if (d.mode === "Y") w.push(`Las secciones no transportan el mismo caudal (${f(mf.Q, 2)}, ${f(meh.Q, 2)} y ${f(opt.Q, 2)} m³/s); no compare su filtración directamente.`);
-        if (S.rule !== "clasica" && mf.idx > 100.05) w.push(`La forma elegida como MF filtra ${f(mf.idx - 100, 1)} % más que la de máxima eficiencia. Vuelva a la relación clásica para obtener un mínimo.`);
-        if (d.off) w.push(`Pérdida estimada: ${d.off.charAt(0).toLowerCase() + d.off.slice(1)} El índice relativo sigue siendo válido para comparar formas.`);
-        else if (Math.max(mf.pct, meh.pct, opt.pct) >= 100) w.push("La pérdida calculada iguala o supera el caudal: el canal se secaría antes del final del tramo. Reduzca la longitud o revise el suelo.");
-        else if (Math.max(mf.pct, meh.pct, opt.pct) > 20) w.push("La pérdida supera el 20 % del caudal: la sección ya no puede suponerse constante en el tramo. Divida el tramo.");
+        if (d.mode === "Y") w.push($t("Las secciones no transportan el mismo caudal ({0}, {1} y {2} m³/s); no compare su filtración directamente.", f(mf.Q, 2), f(meh.Q, 2), f(opt.Q, 2)));
+        if (S.rule !== "clasica" && mf.idx > 100.05) w.push($t("La forma elegida como MF filtra {0} % más que la de máxima eficiencia. Vuelva a la relación clásica para obtener un mínimo.", f(mf.idx - 100, 1)));
+        if (d.off) w.push($t("Pérdida estimada: {0} El índice relativo sigue siendo válido para comparar formas.", d.off.charAt(0).toLowerCase() + d.off.slice(1)));
+        else if (Math.max(mf.pct, meh.pct, opt.pct) >= 100) w.push($t("La pérdida calculada iguala o supera el caudal: el canal se secaría antes del final del tramo. Reduzca la longitud o revise el suelo."));
+        else if (Math.max(mf.pct, meh.pct, opt.pct) > 20) w.push($t("La pérdida supera el 20 % del caudal: la sección ya no puede suponerse constante en el tramo. Divida el tramo."));
         const sup = [["MF", mf], ["MEH", meh], ["intermedia", opt]].filter((x) => x[1].Fr >= 1).map((x) => x[0]);
-        if (sup.length) w.push(`Flujo supercrítico (Fr ≥ 1) en: ${sup.join(", ")}. En canales sin revestir puede haber erosión; reduzca la pendiente.`);
+        if (sup.length) w.push($t("Flujo supercrítico (Fr ≥ 1) en: {0}. En canales sin revestir puede haber erosión; reduzca la pendiente.", sup.join(", ")));
         return w;
       }
 
       // Un solo factor de escala para las tres secciones, sin tamaños mínimos
       function draw() {
-        const list = [["MF", S.mf, "#b5523b", "rgba(181,82,59,0.08)", 2.6, "7,3"], ["MEH", S.meh, "#2f6f9f", "rgba(47,111,159,0.14)", 2.6, ""], ["Intermedia", S.opt, "#111827", "rgba(17,24,39,0.06)", 3, ""]];
+        const list = [["MF", S.mf, "#b5523b", "rgba(181,82,59,0.08)", 2.6, "7,3"], ["MEH", S.meh, "#2f6f9f", "rgba(47,111,159,0.14)", 2.6, ""], [$t("Intermedia"), S.opt, "#111827", "rgba(17,24,39,0.06)", 3, ""]];
         const cx = 270, yB = 300;
         const wMax = Math.max(...list.map(([, h]) => (sec === "circular" ? h.D : h.T))), hMax = Math.max(...list.map(([, h]) => (sec === "circular" ? h.D : h.y)));
         const k = Math.min(480 / wMax, 240 / hMax), n = (x) => x.toFixed(1);
-        let s = `<rect width="540" height="420" fill="#fff"/><text x="270" y="22" font-size="14" font-weight="500" fill="#6b7280" text-anchor="middle">Superposición de las tres secciones (misma escala)</text>`;
+        let s = `<rect width="540" height="434" fill="#fff"/><text x="270" y="22" font-size="14" font-weight="500" fill="#6b7280" text-anchor="middle">${$t("Superposición de las tres secciones (misma escala)")}</text>`;
         list.forEach(([, h, c, fill, w, dash]) => {
           const yT = yB - h.y * k, t = (h.T * k) / 2, b = (h.b * k) / 2, ds = dash ? ` stroke-dasharray="${dash}"` : "";
           let bed;
@@ -680,15 +685,15 @@
         });
         const st = niceStep(110 / k, 1.5), L = st * k;
         s += `<path d="M${n(516 - L)} 318v6h${n(L)}v-6" fill="none" stroke="#6b7280" stroke-width="1.3"/><text x="${n(516 - L / 2)}" y="338" font-size="13.5" fill="#6b7280" text-anchor="middle">${SIMHID.trim(st)} m</text>`;
-        list.forEach(([l, h, c], i) => { s += `<text x="24" y="${358 + i * 19}" font-size="16" font-weight="600" fill="${c}">${l}: y = ${f(h.y, 2)} m | P = ${f(h.P, 2)} m | R = ${f(h.R, 3)} m</text>`; });
-        s += `<text x="24" y="415" font-size="14.5" font-weight="500" fill="#374151">Q (MF / MEH / intermedia): ${f(S.mf.Q, 2)} / ${f(S.meh.Q, 2)} / ${f(S.opt.Q, 2)} m³/s</text>`;
+        list.forEach(([l, h, c], i) => { s += `<text x="24" y="${360 + i * 22}" font-size="16" font-weight="600" fill="${c}">${l}: y = ${f(h.y, 2)} m | P = ${f(h.P, 2)} m | R = ${f(h.R, 3)} m</text>`; });
+        s += `<text x="24" y="425" font-size="14.5" font-weight="500" fill="#374151">${$t("Q (MF / MEH / intermedia):")} ${f(S.mf.Q, 2)} / ${f(S.meh.Q, 2)} / ${f(S.opt.Q, 2)} m³/s</text>`;
         $("compSvg").innerHTML = s;
       }
 
       // =========================================================================
       // CONTROLES
       // =========================================================================
-      const fill = (id, list, sel) => { $(id).innerHTML = Object.entries(list).map(([k, m]) => `<option value="${k}"${k === sel ? " selected" : ""}>${m[0]}</option>`).join("") + (id === "soilSel" ? "" : '<option value="otro">Otro valor</option>'); };
+      const fill = (id, list, sel) => { $(id).innerHTML = Object.entries(list).map(([k, m]) => `<option value="${k}"${k === sel ? " selected" : ""}>${m[0]}</option>`).join("") + (id === "soilSel" ? "" : $t('<option value="otro">Otro valor</option>')); };
       // Aplica un elemento de la lista: limita el deslizador a su intervalo y carga el valor propuesto
       function useList(m, rangeId, numId, val, dec, full) {
         const r = $(rangeId), [lo, hi] = m || full;
@@ -696,7 +701,7 @@
         r.disabled = lo === hi;
         SIMHID.lock(numId, !!m);
         const el = $(numId), t = (x) => SIMHID.trim(x);
-        $(numId + "-rng").textContent = m ? (lo === hi ? `Valor único de la lista: ${t(lo)}` : `Intervalo de la lista: ${t(lo)} a ${t(hi)}`) : `Rango: ${el.dataset.lo || t(+el.min)} a ${el.dataset.hi || t(+el.max)}`;
+        $(numId + "-rng").textContent = m ? (lo === hi ? $t("Valor único de la lista: {0}", t(lo)) : $t("Intervalo de la lista: {0} a {1}", t(lo), t(hi))) : $t("Rango: {0} a {1}", el.dataset.lo || t(+el.min), el.dataset.hi || t(+el.max));
         if (val !== null) { r.value = val; $(numId).value = val.toFixed(dec); }
         else r.value = $(numId).value;
       }
@@ -714,13 +719,13 @@
         $("groupMFRatio").hidden = r !== "libre";
         $("groupMFFixedB").hidden = r !== "fijo";
         $("ruleNote").innerHTML = r === "clasica"
-          ? { rectangular: "<i>b</i>/<i>y</i> = 4", trapezoidal: "<i>b</i>/<i>y</i> = 4(√(1 + <i>z</i>²) − <i>z</i>)", triangular: "<i>z</i> = √3 ≈ 1.732 (deducción propia)", circular: "<i>y</i>/<i>D</i> = 0.29, <i>θ</i> ≈ 130° (deducción propia)" }[sec]
-          : "Opción avanzada: explora otra forma, que no tiene por qué ser un mínimo.";
+          ? { rectangular: "<i>b</i>/<i>y</i> = 4", trapezoidal: "<i>b</i>/<i>y</i> = 4(√(1 + <i>z</i>²) − <i>z</i>)", triangular: $t("<i>z</i> = √3 ≈ 1.732 (deducción propia)"), circular: $t("<i>y</i>/<i>D</i> = 0.29, <i>θ</i> ≈ 130° (deducción propia)") }[sec]
+          : $t("Opción avanzada: explora otra forma, que no tiene por qué ser un mínimo.");
         if (r === "libre") {
           const n = $("mfRatioNum"), g = $("mfRatioRange");
-          $("mfRatioLab").innerHTML = { "b/y": "Relación (<i>b</i>/<i>y</i>)<sub>MF</sub>", z: "Talud <i>z</i><sub>MF</sub> (H:V)", "y/D": "Llenado (<i>y</i>/<i>D</i>)<sub>MF</sub>" }[s.sym];
+          $("mfRatioLab").innerHTML = { "b/y": $t("Relación (<i>b</i>/<i>y</i>)<sub>MF</sub>"), z: $t("Talud <i>z</i><sub>MF</sub> (H:V)"), "y/D": $t("Llenado (<i>y</i>/<i>D</i>)<sub>MF</sub>") }[s.sym];
           n.min = s.lo; n.max = s.hi; g.min = s.r[0]; g.max = s.r[1];
-          $("mfRatioNum-rng").textContent = `Rango: ${s.lo} a ${s.hi}`;
+          $("mfRatioNum-rng").textContent = $t("Rango: {0} a {1}", s.lo, s.hi);
           g.value = s.mf(z); n.value = s.mf(z).toFixed(2);
         }
       }
@@ -737,7 +742,7 @@
         $("secBadge").textContent = NAMES[sec];
         $("groupZ").hidden = sec !== "trapezoidal";
         const keep = rule(), wide = sec === "rectangular" || sec === "trapezoidal";
-        $("mfRuleType").innerHTML = '<option value="clasica" selected>Relación clásica (por defecto)</option><option value="libre">Avanzado: relación libre</option>' + (wide ? '<option value="fijo">Avanzado: ancho de solera fijo</option>' : "");
+        $("mfRuleType").innerHTML = $t('<option value="clasica" selected>Relación clásica (por defecto)</option><option value="libre">Avanzado: relación libre</option>') + (wide ? $t('<option value="fijo">Avanzado: ancho de solera fijo</option>') : "");
         $("mfRuleType").value = keep === "libre" || (keep === "fijo" && wide) ? keep : "clasica";
         setupRule(); setupEtch(); calculateAll();
       }
@@ -772,37 +777,47 @@
       // =========================================================================
       function inputRows() {
         const { d } = S, t = (id) => $(id).selectedOptions[0].textContent;
-        const r = [["Sección", NAMES[sec]], ["Modo de cálculo", t("designMode")]];
-        r.push({ Q: ["Caudal de diseño Q (m³/s)", f(d.Q, 3)], A: ["Área hidráulica A (m²)", f(d.A, 3)], Y: ["Tirante de referencia y_{ref} (m)", f(d.Y, 3)] }[d.mode]);
-        r.push(["Pendiente de fondo S_{0} (m/m)", SIMHID.trim(d.S0)], ["Material del canal", t("matSel")], ["Rugosidad de Manning n (s/m^{1/3})", SIMHID.trim(d.n)]);
-        if (sec === "trapezoidal") r.push(["Terreno", t("terrSel")], ["Talud z (H:V)", f(d.z, 2)]);
-        if (d.off) r.push(["Pérdida estimada", d.off]);
-        else r.push(["Clase de suelo", t("soilSel")], ["Coeficiente del suelo C_{e} (adim.)", f(d.Ce, 3)], ["Longitud del tramo (km)", SIMHID.trim(d.L)]);
-        r.push(["Forma de la sección MF", t("mfRuleType")], ["Peso de MF, w (%)", SIMHID.trim(d.w * 100)]);
+        const r = [[$t("Sección"), NAMES[sec]], [$t("Modo de cálculo"), t("designMode")]];
+        r.push({ Q: [$t("Caudal de diseño Q (m³/s)"), f(d.Q, 3)], A: [$t("Área hidráulica A (m²)"), f(d.A, 3)], Y: [$t("Tirante de referencia y_{ref} (m)"), f(d.Y, 3)] }[d.mode]);
+        r.push([$t("Pendiente de fondo S_{0} (m/m)"), SIMHID.trim(d.S0)], [$t("Material del canal"), t("matSel")], [$t("Rugosidad de Manning n (s/m^{1/3})"), SIMHID.trim(d.n)]);
+        if (sec === "trapezoidal") r.push([$t("Terreno"), t("terrSel")], [$t("Talud z (H:V)"), f(d.z, 2)]);
+        if (d.off) r.push([$t("Pérdida estimada"), d.off]);
+        else r.push([$t("Clase de suelo"), t("soilSel")], [$t("Coeficiente del suelo C_{e} (adim.)"), f(d.Ce, 3)], [$t("Longitud del tramo (km)"), SIMHID.trim(d.L)]);
+        r.push([$t("Forma de la sección MF"), t("mfRuleType")], [$t("Peso de MF, w (%)"), SIMHID.trim(d.w * 100)]);
         return r;
       }
       $("btnExportCsv").addEventListener("click", () => SIMHID.csv(`simhid_filtracion_${sec}.csv`, TOOL, [
-        { t: "Datos de entrada", rows: inputRows() },
-        { t: "Resultados", rows: [["Variable", "Mínima filtración (MF)", "Máxima eficiencia (MEH)", "Sección intermedia (ponderada)"], ...S.rows] },
-        ...(S.other.length ? [{ t: "Variación respecto a MEH con otras fórmulas", rows: [["Fórmula", "Proporcional a", "MF", "Intermedia"], ...S.other] }] : []),
-        { t: "Notas y avisos", rows: [...S.note, ...S.warn].map((x) => [x]) }
+        { t: $t("Datos de entrada"), rows: inputRows() },
+        { t: $t("Resultados"), rows: [[$t("Variable"), $t("Mínima filtración (MF)"), $t("Máxima eficiencia (MEH)"), $t("Sección intermedia (ponderada)")], ...S.rows] },
+        ...(S.other.length ? [{ t: $t("Variación respecto a MEH con otras fórmulas"), rows: [[$t("Fórmula"), $t("Proporcional a"), "MF", $t("Intermedia")], ...S.other] }] : []),
+        { t: $t("Notas y avisos"), rows: [...S.note, ...S.warn].map((x) => [x]) }
       ]));
+      const LEGEND = [{ color: "#b5523b", dash: [7, 3], label: $t("Mínima filtración (MF)") }, { color: "#2f6f9f", label: $t("Máxima eficiencia (MEH)") }, { color: "#111827", label: $t("Sección intermedia (ponderada)") }];
+      SIMHID.figButton($("compSvg").closest(".card").querySelector(".card-title"), $t("Comparación de secciones"), async () => SIMHID.figure({
+        file: `simhid_filtracion_${sec}_600ppp.png`, tool: TOOL, title: $t("Comparación de secciones: {0}", NAMES[sec].toLowerCase()), fig: await SIMHID.svgImage($("compSvg")), width: 700, legend: LEGEND
+      }));
       $("btnExportPng").addEventListener("click", async () => {
         const g = await SIMHID.svgImage($("compSvg"));
         return SIMHID.png({
-          file: `simhid_filtracion_${sec}.png`, tool: TOOL, title: `Filtración y sección óptima: sección ${NAMES[sec].toLowerCase()}`,
+          file: `simhid_filtracion_${sec}.png`, tool: TOOL, title: $t("Filtración y sección óptima: sección {0}", NAMES[sec].toLowerCase()),
           figs: [g],
-          legend: [{ color: "#b5523b", dash: [7, 3], label: "Mínima filtración (MF)" }, { color: "#2f6f9f", label: "Máxima eficiencia (MEH)" }, { color: "#111827", label: "Sección intermedia (ponderada)" }],
+          legend: LEGEND,
           inputs: inputRows(), wideInputs: true,
-          tables: [{ title: "Resultados", head: ["Variable", "MF", "MEH", "Intermedia"], colors: ["#374151", "#b5523b", "#2f6f9f", "#111827"], rows: S.rows, first: 0.46 }],
+          tables: [{ title: $t("Resultados"), head: [$t("Variable"), "MF", "MEH", $t("Intermedia")], colors: ["#374151", "#b5523b", "#2f6f9f", "#111827"], rows: S.rows, first: 0.46 }],
           notes: [...S.note, ...S.warn]
         });
       });
 
       SIMHID.howto("filtracion");
-      SIMHID.footer(TOOL, "Flujo uniforme (Manning). La sección intermedia pondera la relación de forma de MF y MEH y conserva el caudal de diseño.");
+      SIMHID.footer(TOOL, $t("Flujo uniforme (Manning). La sección intermedia pondera la relación de forma de MF y MEH y conserva el caudal de diseño."));
       init();
       goTab("trapezoidal");
+      SIMHID_I18N.keep(() => sec, (x, put) => {
+        goTab(x); put();
+        onMat(); onSoil(); onTerr(); setupRule();
+        $("groupW").hidden = $("wSel").value !== "otro";
+        put(); setupEtch(); setupMode();
+      });
     })();
   </script>
 </body>
