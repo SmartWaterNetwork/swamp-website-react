@@ -1,28 +1,43 @@
 
 import React, { useState, useEffect } from 'react';
 
-const SLIDES = [
+// Tiempo que se muestra cada imagen antes de pasar a la siguiente.
+const SLIDE_MS = 6000;
+
+// fit "cover": la foto llena todo el ancho y se recorta arriba/abajo (para fotos de ambiente).
+// Sin fit: la imagen se ve completa y los lados se rellenan con la misma imagen desenfocada.
+// position: qué parte de la foto se conserva al recortar (object-position de CSS).
+type Slide = { image: string; title: string; description: string; alt?: string; fit?: 'cover'; position?: string };
+
+const SLIDES: Slide[] = [
   {
     image: "/assets/hero/slide-1.jpg",
     title: "Smart Water Network Team",
-    description: "Investigadores dedicados a la gestión inteligente del agua en la UTPL."
+    description: "Investigadores dedicados a la gestión inteligente del agua en la UTPL.",
+    // Se recorta solo por abajo (piernas): el borde superior de la foto, con las cabezas, nunca se corta.
+    fit: "cover",
+    position: "center top"
   },
   {
     image: "/assets/hero/slide-2.jpg",
     /*title: "Oportunidades de Investigación",
     description: "Únete a nuestro equipo y participa en proyectos de innovación hídrica."*/
     title: "",
-    description: ""
+    description: "",
+    alt: "¿Tienes una opción de investigación conjunta? Escríbenos a través del enlace o del código QR."
   },
   {
     image: "/assets/hero/slide-3.jpg",
     title: "Tecnología de Medición",
-    description: "Equipamiento avanzado para experimentos y monitoreo en tiempo real."
+    description: "Equipamiento avanzado para experimentos y monitoreo en tiempo real.",
+    fit: "cover"
   },
   {
-    image: "https://images.unsplash.com/photo-1581091226825-a6a2a5aee158?auto=format&fit=crop&q=80&w=1200",
+    image: "https://images.unsplash.com/photo-1581091226825-a6a2a5aee158?auto=format&fit=crop&q=80&w=1600",
     title: "Investigación de vanguardia",
-    description: "Desarrollando soluciones inteligentes para la gestión del agua."
+    description: "Desarrollando soluciones inteligentes para la gestión del agua.",
+    fit: "cover",
+    position: "center 45%"
   }/*,
   {
     image: "https://images.unsplash.com/photo-1544377193-33dcf4d68fb5?auto=format&fit=crop&q=80&w=1200",
@@ -33,71 +48,137 @@ const SLIDES = [
 
 const Home: React.FC = () => {
   const [currentSlide, setCurrentSlide] = useState(0);
+  // Pausa elegida por el usuario con el botón. Si el sistema pide menos movimiento, arranca en pausa.
+  const [paused, setPaused] = useState(
+    () => typeof window !== 'undefined' && window.matchMedia('(prefers-reduced-motion: reduce)').matches
+  );
+  // Pausa temporal mientras el puntero o el foco del teclado están sobre el carrusel.
+  const [hovered, setHovered] = useState(false);
+  const [focused, setFocused] = useState(false);
+  const stopped = paused || hovered || focused;
 
+  // Un temporizador por imagen: al cambiar de imagen a mano, la cuenta vuelve a empezar.
   useEffect(() => {
-    const timer = setInterval(() => {
+    if (stopped) return;
+    const timer = window.setTimeout(() => {
       setCurrentSlide((prev) => (prev + 1) % SLIDES.length);
-    }, 5000);
-    return () => clearInterval(timer);
-  }, []);
+    }, SLIDE_MS);
+    return () => window.clearTimeout(timer);
+  }, [currentSlide, stopped]);
 
   const nextSlide = () => setCurrentSlide((prev) => (prev + 1) % SLIDES.length);
   const prevSlide = () => setCurrentSlide((prev) => (prev - 1 + SLIDES.length) % SLIDES.length);
 
   return (
     <div className="animate-in fade-in duration-700">
-      {/* Main Slider Section */}
-      <section className="relative w-full h-[500px] overflow-hidden bg-gray-900 group">
+      {/* Carrusel principal: la altura sigue la proporción de las imágenes (2,8:1), con un mínimo
+          para celulares y un máximo para pantallas anchas. Cada imagen llena el ancho o se ve
+          completa según su fit (ver SLIDES). */}
+      <section
+        aria-roledescription="carrusel"
+        aria-label="Imágenes destacadas"
+        className="relative w-full h-[clamp(160px,35.7vw,560px)] overflow-hidden bg-gray-900 group"
+        onMouseEnter={() => setHovered(true)}
+        onMouseLeave={() => setHovered(false)}
+        onFocus={() => setFocused(true)}
+        onBlur={(e) => {
+          if (!e.currentTarget.contains(e.relatedTarget as Node | null)) setFocused(false);
+        }}
+      >
         <div
-          className="flex transition-transform duration-700 ease-in-out h-full"
+          className="flex transition-transform duration-700 ease-in-out h-full motion-reduce:transition-none"
           style={{ transform: `translateX(-${currentSlide * 100}%)` }}
+          aria-live={stopped ? 'polite' : 'off'}
         >
           {SLIDES.map((slide, idx) => (
-            <div key={idx} className="min-w-full h-full relative">
+            <div
+              key={idx}
+              role="group"
+              aria-roledescription="imagen"
+              aria-label={`${idx + 1} de ${SLIDES.length}`}
+              aria-hidden={idx !== currentSlide}
+              className="min-w-full h-full relative overflow-hidden"
+            >
+              {slide.fit !== 'cover' && (
+                <img
+                  src={slide.image}
+                  alt=""
+                  aria-hidden="true"
+                  className="absolute inset-0 w-full h-full object-cover scale-125 blur-2xl brightness-90 saturate-125"
+                />
+              )}
               <img
                 src={slide.image}
-                alt={slide.title}
-                className="w-full h-full object-cover opacity-60"
+                alt={slide.alt || slide.title}
+                style={slide.position ? { objectPosition: slide.position } : undefined}
+                className={
+                  slide.fit === 'cover'
+                    ? 'relative w-full h-full object-cover'
+                    : // Mide lo mismo que la imagen visible; en pantallas anchas (donde aparecen los lados)
+                      // sus bordes se funden con el relleno.
+                      'relative block mx-auto h-full w-auto max-w-full object-contain min-[1600px]:[mask-image:linear-gradient(to_right,transparent,black_4%,black_96%,transparent)]'
+                }
               />
-              <div className="absolute inset-0 flex flex-col items-center justify-center text-center p-4">
-                <div className="max-w-3xl">
-                  <h2 className="text-4xl md:text-5xl font-extrabold text-white mb-4 drop-shadow-md">
-                    {slide.title}
-                  </h2>
-                  <p className="text-xl text-gray-200 drop-shadow-sm">
-                    {slide.description}
-                  </p>
+              {slide.title && (
+                // En celular el título va abajo, sobre un degradado, para no tapar los rostros.
+                <div className="absolute inset-0 bg-gradient-to-t from-black/75 via-black/10 to-transparent sm:bg-none sm:bg-black/40 flex flex-col items-center justify-end sm:justify-center text-center px-14 pb-8 sm:py-4 sm:px-20">
+                  <div className="max-w-3xl">
+                    <h2 className="text-lg sm:text-4xl md:text-5xl font-extrabold text-white sm:mb-4 drop-shadow-md">
+                      {slide.title}
+                    </h2>
+                    <p className="hidden sm:block sm:text-xl text-gray-200 drop-shadow-sm">
+                      {slide.description}
+                    </p>
+                  </div>
                 </div>
-              </div>
+              )}
             </div>
           ))}
         </div>
 
-        {/* Navigation Arrows (Reference Style: Red circles with white arrows) */}
+        {/* Flechas: siempre visibles en pantallas táctiles; en escritorio aparecen al pasar el puntero */}
         <button
+          type="button"
           onClick={prevSlide}
-          className="absolute left-4 top-1/2 -translate-y-1/2 w-12 h-12 bg-red-600 rounded-full flex items-center justify-center text-white opacity-0 group-hover:opacity-100 transition-opacity hover:bg-red-700 shadow-lg"
+          aria-label="Imagen anterior"
+          className="absolute left-3 sm:left-4 top-1/2 -translate-y-1/2 w-10 h-10 sm:w-12 sm:h-12 bg-red-600 rounded-full flex items-center justify-center text-white md:opacity-0 md:group-hover:opacity-100 focus-visible:opacity-100 transition-opacity hover:bg-red-700 shadow-lg"
         >
-          <span className="material-icons">chevron_left</span>
+          <span className="material-icons" aria-hidden="true">chevron_left</span>
         </button>
         <button
+          type="button"
           onClick={nextSlide}
-          className="absolute right-4 top-1/2 -translate-y-1/2 w-12 h-12 bg-red-600 rounded-full flex items-center justify-center text-white opacity-0 group-hover:opacity-100 transition-opacity hover:bg-red-700 shadow-lg"
+          aria-label="Imagen siguiente"
+          className="absolute right-3 sm:right-4 top-1/2 -translate-y-1/2 w-10 h-10 sm:w-12 sm:h-12 bg-red-600 rounded-full flex items-center justify-center text-white md:opacity-0 md:group-hover:opacity-100 focus-visible:opacity-100 transition-opacity hover:bg-red-700 shadow-lg"
         >
-          <span className="material-icons">chevron_right</span>
+          <span className="material-icons" aria-hidden="true">chevron_right</span>
         </button>
 
-        {/* Pagination Dots */}
-        <div className="absolute bottom-6 left-1/2 -translate-x-1/2 flex gap-3">
+        {/* Puntos de paginación */}
+        <div className="absolute bottom-3 sm:bottom-6 left-1/2 -translate-x-1/2 flex gap-3">
           {SLIDES.map((_, idx) => (
             <button
               key={idx}
+              type="button"
               onClick={() => setCurrentSlide(idx)}
+              aria-label={`Ir a la imagen ${idx + 1}`}
+              aria-current={currentSlide === idx}
               className={`w-3 h-3 rounded-full transition-all ${currentSlide === idx ? 'bg-swam-primary scale-125' : 'bg-white/50 hover:bg-white'
                 }`}
             />
           ))}
         </div>
+
+        {/* Pausa / reanudar */}
+        <button
+          type="button"
+          onClick={() => setPaused((p) => !p)}
+          aria-label={paused ? 'Reanudar el carrusel' : 'Pausar el carrusel'}
+          title={paused ? 'Reanudar' : 'Pausar'}
+          className="absolute bottom-2 right-3 sm:bottom-4 sm:right-4 w-9 h-9 rounded-full bg-black/50 hover:bg-black/70 text-white flex items-center justify-center transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-swam-primary"
+        >
+          <span className="material-symbols-outlined text-xl" aria-hidden="true">{paused ? 'play_arrow' : 'pause'}</span>
+        </button>
       </section>
 
       {/* Feature Cards Section - Adjusted for centered pattern from reference */}
