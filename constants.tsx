@@ -95,6 +95,14 @@ export const SOFTWARE_LIST: Software[] = [
     url: "/RedesVentilacion/"
   },
   {
+    id: "vent-red-mesh",
+    name: "VENT-RED-MESH v1.0",
+    description: "Aplicativo para el análisis y diseño de redes de ventilación malladas: caudales, presiones y pérdidas, dimensionamiento de ductos y ventilador, vista 3D y memoria de cálculo en Word, PDF y Excel. En español, inglés y portugués.",
+    image: "/assets/software/vent-red-mesh.svg",
+    icon: "hvac",
+    url: "/vent-red-mesh/index.html"
+  },
+  {
     id: "hydrotransis",
     name: "HYDROTRANSIS",
     description: "La presente herramienta informática tiene como finalidad simular la evolución del transitorio a través del tiempo, en un sistema de conducción simple y un sistema de bombeo, en base a las propiedades hidráulicas de los elementos y componentes de los sistemas hidráulicos.",
